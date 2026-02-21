@@ -1,0 +1,21 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .: {}
+
+  apps/api: {}
+
+  apps/dashboard: {}
+
+  apps/extension: {}
+
+  packages/config-eslint: {}
+
+  packages/config-typescript: {}
+
+  packages/shared: {}
