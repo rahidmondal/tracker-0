@@ -1,1 +1,21 @@
+# Dependencies
 node_modules
+.pnpm-debug.log
+
+# Build outputs
+dist
+build
+.next
+out
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.development.local
+
+# IDE
+.DS_Store
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

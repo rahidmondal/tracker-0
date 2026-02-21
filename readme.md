@@ -1,15 +1,17 @@
 # Tracker0
 
-Tracker0 is simple issue/bug tracking system. 
+Tracker0 is simple issue/bug tracking system.
 
 ## Tec Overview
 
-### Frontend 
+### Frontend
+
     - React
     - Typescript
     - Tailwind CSS
 
 ### Backend
+
     - Node.js
     - Express
     - Typescript
