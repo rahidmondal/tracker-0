@@ -1,0 +1,13 @@
+{
+  "extends": "@tracker-0/config-typescript/base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "allowJs": true,
+    "checkJs": false,
+    "paths": {
+      "~*": ["./*"],
+    },
+    "jsx": "react-jsx",
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".plasmo/index.d.ts"],
+}

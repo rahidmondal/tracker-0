@@ -1,12 +1,34 @@
 {
   "name": "@tracker-0/extension",
-  "version": "0.0.0",
-  "description": "",
-  "main": "index.js",
+  "displayName": "Tracker-0 Capture",
+  "version": "0.0.1",
+  "description": "Tracker-0 capture extension",
+  "author": "Rahid Mondal",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "plasmo dev",
+    "build": "plasmo build",
+    "package": "plasmo package",
+    "lint": "eslint ."
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
+  "dependencies": {
+    "@tracker-0/shared": "workspace:*",
+    "plasmo": "0.90.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@tracker-0/config-eslint": "workspace:*",
+    "@tracker-0/config-typescript": "workspace:*",
+    "@types/chrome": "^0.0.299",
+    "@types/node": "^22.14.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.7.3"
+  },
+  "manifest": {
+    "host_permissions": [
+      "https://*/*"
+    ]
+  }
 }
