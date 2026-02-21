@@ -81,6 +81,15 @@ pnpm --filter @tracker-0/api lint
 
 ```
 tracker-0/
+├── .github/
+│   ├── copilot-instructions.md   # Repo-wide Copilot coding instructions
+│   └── agents/                   # Specialized AI coding agent prompts
+│       ├── bug-fixer.md
+│       ├── code-reviewer.md
+│       ├── documentation.md
+│       ├── feature-builder.md
+│       ├── security-reviewer.md
+│       └── test-writer.md
 ├── apps/
 │   ├── api/              # Express REST API
 │   ├── dashboard/        # React + Vite web dashboard

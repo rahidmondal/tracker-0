@@ -34,6 +34,9 @@ The project uses **pnpm workspaces** to manage a monorepo with two top-level dir
 
 ```
 tracker-0/
+├── .github/        ← AI coding agent instructions
+│   ├── copilot-instructions.md
+│   └── agents/
 ├── apps/           ← Deployable applications
 │   ├── api/
 │   ├── dashboard/
@@ -165,3 +168,20 @@ pnpm --filter @tracker-0/extension lint   # Lint Extension
 | Plasmo                 | Abstracts extension boilerplate; supports React, HMR, and MV3 out of the box           |
 | Shared config packages | Single source of truth for ESLint and TypeScript rules across all apps                 |
 | Strict TypeScript      | `strict: true` + `noImplicitAny` + unused-variable warnings catch bugs at compile time |
+
+---
+
+## AI Coding Agents
+
+The `.github/agents/` directory contains specialized prompt files that guide AI coding assistants (e.g., GitHub Copilot) when working on this repository. Each agent is scoped to a specific task:
+
+| Agent | File | Purpose |
+| --- | --- | --- |
+| **Code Reviewer** | `code-reviewer.md` | Reviews PRs for correctness, style, and convention adherence |
+| **Feature Builder** | `feature-builder.md` | Implements new features across the full stack |
+| **Bug Fixer** | `bug-fixer.md` | Diagnoses and applies minimal, targeted bug fixes |
+| **Test Writer** | `test-writer.md` | Creates colocated, behavior-driven tests |
+| **Security Reviewer** | `security-reviewer.md` | Identifies vulnerabilities and recommends hardening |
+| **Documentation** | `documentation.md` | Writes and maintains project documentation |
+
+The root `.github/copilot-instructions.md` provides repo-wide context (project layout, conventions, tooling) that all agents inherit.
