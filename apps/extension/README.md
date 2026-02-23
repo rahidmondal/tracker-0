@@ -1,33 +1,83 @@
-This is a [Plasmo extension](https://docs.plasmo.com/) project bootstrapped with [`plasmo init`](https://www.npmjs.com/package/plasmo).
+# Tracker-0 Capture Extension
 
-## Getting Started
+A modern, full-featured browser extension built with **Plasmo (React 18 + TypeScript)** and **Chrome MV3 architecture** as part of the Tracker-0 monorepo.
 
-First, run the development server:
+This extension provides a persistent **Side Panel** to capture bug reports dynamically. It intelligently gathers page metadata, logs active console events, records user interaction steps, and allows for screenshot and video tab recording.
 
-```bash
-pnpm dev
-# or
-npm run dev
+## 🏗 Architecture
+
+The extension is cleanly separated into three core subsystems, driven by Chrome MV3 message passing:
+
+```text
+┌──────────────────────────────────────────────────────────┐
+│                      Sidepanel                           │
+│                                                          │
+│  ┌───────────────┐        ┌───────────────────────────┐  │
+│  │ sidepanel.tsx ├───────►│      background.ts        │  │
+│  │               │        │  (Service Worker)         │  │
+│  └──────┬────────┘        └────────────┬──────────────┘  │
+│         │                              │                 │
+│         │  (Message Passing)           │  (Chrome API)   │
+│         ▼                              ▼                 │
+│  ┌───────────────────────────┐    ┌─────────────────────┐│
+│  │        content.ts         │    │ Tab/Display Capture ││
+│  │ (Data Collector & Hooker) │    │ & Screenshot APIs   ││
+│  └──────────────┬────────────┘    └─────────────────────┘│
+└─────────────────┼────────────────────────────────────────┘
+                  ▼
+         ┌───────────────────┐
+         │    Webpage DOM    │
+         └───────────────────┘
 ```
 
-Open your browser and load the appropriate development build. For example, if you are developing for the chrome browser, using manifest v3, use: `build/chrome-mv3-dev`.
+### 1. `background.ts` (Service Worker)
 
-You can start editing the popup by modifying `popup.tsx`. It should auto-update as you make changes. To add an options page, simply add a `options.tsx` file to the root of the project, with a react component default exported. Likewise to add a content page, add a `content.ts` file to the root of the project, importing some module and do some logic, then reload the extension on your browser.
+Acts as the MV3 coordinator.
 
-For further guidance, [visit our Documentation](https://docs.plasmo.com/)
+- **Side Panel Registration**: Sets `chrome.sidePanel.setPanelBehavior` to open the panel when clicking the extension icon.
+- **Media Bridging**: Uses `chrome.tabCapture.getMediaStreamId()` to secure a stream ID, relaying it back to the side panel so the actual `MediaRecorder` can run in the UI thread (MV3 service workers cannot hold media streams).
+- **Screenshot Relay**: Exposes `chrome.tabs.captureVisibleTab()` to the side panel.
 
-## Making production build
+### 2. `content.ts` (Data Collector)
 
-Run the following:
+A lightweight observer injected into all visited pages. Managed via messages from the side panel.
+
+- **Step Recorder**: Attaches highly optimized, debounced listeners to `click`, `change`, and `input` events. It generates human-readable descriptions for UI interactions (e.g., _Clicked button "Submit"_) while ignoring the extension's own UI elements. Deduplicates rapid actions.
+- **Console Interceptor**: Safely wraps `console.log`, `console.warn`, and `console.error` to store the last 20 entries in memory. Preserves the original console behavior intact.
+- **Metadata Extractor**: Collects current URL parameters, screen dimensions, and the User-Agent.
+
+### 3. `sidepanel.tsx` (Presentation & State Management)
+
+The central React application UI with styling managed in `sidepanel.css`. Designed with an earth-tone aesthetic and premium micro-animations (e.g., slide-in steps, spring toggles, pulsing REC badge).
+
+- Three core views: **Settings** (API Key configuration), **Dashboard** (Tools for recording and screenshots), and **Review Form** (Review and edit all collected data).
+- Converts gathered `DataURL` screenshots to `Blob` and manages the active `MediaRecorder` for tab video captures.
+- Constructs a rich `FormData` payload containing the JSON `Bug` structure and binary attachments.
+- Submits reports directly to the `POST /api/bugs` Tracker-0 endpoint authenticated by `@plasmohq/storage` saved API Keys.
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+Ensure you are at the monorepo root and have run `pnpm install`.
+
+### Development Build
+
+1. Start the Plasmo dev server:
+   ```bash
+   pnpm --filter @tracker-0/extension dev
+   ```
+2. Open Chrome and navigate to `chrome://extensions/`.
+3. Enable **Developer mode** in the top right.
+4. Click **Load unpacked** and select the `/apps/extension/build/chrome-mv3-dev` directory.
+5. Setup the API key in the extension's side panel (Default local dev key: `tk0_dev_placeholder_key_12345`).
+
+### Production Build
+
+To generate an optimized bundle:
 
 ```bash
-pnpm build
-# or
-npm run build
+pnpm --filter @tracker-0/extension build
 ```
 
-This should create a production bundle for your extension, ready to be zipped and published to the stores.
-
-## Submit to the webstores
-
-The easiest way to deploy your Plasmo extension is to use the built-in [bpp](https://bpp.browser.market) GitHub action. Prior to using this action however, make sure to build your extension and upload the first version to the store to establish the basic credentials. Then, simply follow [this setup instruction](https://docs.plasmo.com/framework/workflows/submit) and you should be on your way for automated submission!
+This will produce the finalized build under `/apps/extension/build/chrome-mv3-prod`, ready for web store packaging.
