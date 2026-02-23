@@ -3,6 +3,8 @@ import dotenv from 'dotenv';
 import express, { Request, Response } from 'express';
 import { GridFSBucket, MongoClient } from 'mongodb';
 import { initializeDatabase } from './lib/db-init.js';
+import { apiKeyMiddleware } from './middleware/api-key.js';
+import { bugsRouter } from './routes/bugs.js';
 
 dotenv.config();
 
@@ -33,6 +35,8 @@ async function startServer() {
     app.get('/', (_req: Request, res: Response) => {
       res.json({ status: 'online', database: 'connected' });
     });
+
+    app.use('/api/bugs', apiKeyMiddleware, bugsRouter(db));
 
     app.listen(port, () => {
       console.info(`[server]: API is running at http://localhost:${String(port)}`);
