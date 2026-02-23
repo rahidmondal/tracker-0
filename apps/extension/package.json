@@ -29,7 +29,16 @@
   },
   "manifest": {
     "host_permissions": [
-      "https://*/*"
-    ]
+      "https://*/*",
+      "http://*/*"
+    ],
+    "permissions": [
+      "activeTab",
+      "sidePanel",
+      "tabCapture"
+    ],
+    "side_panel": {
+      "default_path": "sidepanel.html"
+    }
   }
 }
