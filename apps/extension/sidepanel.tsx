@@ -22,6 +22,7 @@ function SidePanel() {
   const [view, setView] = useState<View>('dashboard');
   const [isRecording, setIsRecording] = useState(false);
   const [isStepRecording, setIsStepRecording] = useState(false);
+  const [isConsoleCapturing, setIsConsoleCapturing] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -202,19 +203,42 @@ function SidePanel() {
         action: 'TOGGLE_STEP_RECORDING',
         enabled: newState,
       });
-      await sendToContent({
-        action: 'TOGGLE_CONSOLE_CAPTURE',
-        enabled: newState,
-      });
       setIsStepRecording(newState);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to toggle step recording');
     }
   }, [isStepRecording, sendToContent, clearError]);
 
+  const toggleConsoleCapture = useCallback(async () => {
+    clearError();
+    const newState = !isConsoleCapturing;
+    try {
+      await sendToContent({
+        action: 'TOGGLE_CONSOLE_CAPTURE',
+        enabled: newState,
+      });
+      setIsConsoleCapturing(newState);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to toggle console capture');
+    }
+  }, [isConsoleCapturing, sendToContent, clearError]);
+
   const openReview = useCallback(async () => {
     clearError();
     try {
+      // Start console capture if not already capturing
+      if (!isConsoleCapturing) {
+        try {
+          await sendToContent({
+            action: 'TOGGLE_CONSOLE_CAPTURE',
+            enabled: true,
+          });
+          setIsConsoleCapturing(true);
+        } catch {
+          // Non-critical if console capture fails to start
+        }
+      }
+
       const pageData = await sendToContent({ action: 'GET_PAGE_DATA' });
       setCapture(prev => ({
         ...prev,
@@ -226,7 +250,7 @@ function SidePanel() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to collect page data');
     }
-  }, [sendToContent, clearError]);
+  }, [sendToContent, clearError, isConsoleCapturing]);
 
   const removeStep = useCallback((index: number) => {
     setCapture(prev => ({
@@ -592,6 +616,11 @@ function SidePanel() {
             <span className="toggle-label">🧾 Auto-Steps</span>
             <button className={`toggle-switch ${isStepRecording ? 'active' : ''}`} onClick={toggleStepRecording} />
           </div>
+
+          <div className="toggle-row">
+            <span className="toggle-label">📋 Console Logs</span>
+            <button className={`toggle-switch ${isConsoleCapturing ? 'active' : ''}`} onClick={toggleConsoleCapture} />
+          </div>
         </div>
 
         {/* Status */}
@@ -599,6 +628,7 @@ function SidePanel() {
           {capture.screenshotDataUrl && <span className="status-badge">📸 Screenshot ready</span>}
           {capture.videoBlob && <span className="status-badge">🎥 Video ready</span>}
           {isStepRecording && <span className="status-badge">🧾 Recording steps</span>}
+          {isConsoleCapturing && <span className="status-badge">📋 Capturing console</span>}
         </div>
 
         {/* Previews */}

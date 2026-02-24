@@ -35,7 +35,8 @@
     "permissions": [
       "activeTab",
       "sidePanel",
-      "tabCapture"
+      "tabCapture",
+      "scripting"
     ],
     "side_panel": {
       "default_path": "sidepanel.html"
