@@ -2,7 +2,7 @@
   "name": "@tracker-0/api",
   "version": "0.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "./src/index.js",
   "type": "module",
   "scripts": {
     "dev": "node --import tsx --watch src/index.ts",
@@ -19,13 +19,15 @@
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
-    "mongodb": "^7.1.0"
+    "mongodb": "^7.1.0",
+    "multer": "^2.0.2"
   },
   "devDependencies": {
     "@tracker-0/config-eslint": "workspace:*",
     "@tracker-0/config-typescript": "workspace:*",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.0.0",
     "@types/node": "^25.3.0"
   }
 }
