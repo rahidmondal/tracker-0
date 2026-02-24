@@ -1,7 +1,25 @@
 {
   "name": "@tracker-0/shared",
   "version": "0.0.0",
-  "main": "./src/index.js",
-  "types": "./src/index.ts",
-  "private": true
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "clean": "rimraf dist"
+  },
+  "devDependencies": {
+    "@tracker-0/config-typescript": "workspace:*"
+  }
 }

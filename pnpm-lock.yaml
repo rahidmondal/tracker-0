@@ -159,7 +159,11 @@ importers:
 
   packages/config-typescript: {}
 
-  packages/shared: {}
+  packages/shared:
+    devDependencies:
+      '@tracker-0/config-typescript':
+        specifier: workspace:*
+        version: link:../config-typescript
 
 packages:
 
