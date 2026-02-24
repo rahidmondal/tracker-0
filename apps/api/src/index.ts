@@ -9,12 +9,11 @@ import { bugsRouter } from './routes/bugs.js';
 dotenv.config();
 
 const app = express();
-const port = process.env.PORT ?? 3000;
+const port = process.env.PORT ?? 3001;
 const uri = process.env.MONGODB_URI ?? 'mongodb://localhost:27017';
 const dbName = process.env.DB_NAME ?? 'tracker-0-db1';
 
 const client = new MongoClient(uri);
-export let bucket: GridFSBucket;
 
 app.use(cors());
 app.use(express.json());
@@ -26,7 +25,7 @@ async function startServer() {
 
     const db = client.db(dbName);
 
-    bucket = new GridFSBucket(db, { bucketName: 'attachments' });
+    const bucket = new GridFSBucket(db, { bucketName: 'attachments' });
 
     await initializeDatabase(db);
 
@@ -36,7 +35,7 @@ async function startServer() {
       res.json({ status: 'online', database: 'connected' });
     });
 
-    app.use('/api/bugs', apiKeyMiddleware, bugsRouter(db));
+    app.use('/api/bugs', apiKeyMiddleware, bugsRouter(db, bucket));
 
     app.listen(port, () => {
       console.info(`[server]: API is running at http://localhost:${String(port)}`);

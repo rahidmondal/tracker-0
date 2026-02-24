@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import type { Db } from 'mongodb';
+import type { Db, GridFSBucket } from 'mongodb';
 import multer from 'multer';
 
 import type { Bug } from '@tracker-0/shared';
 
-import { bucket } from '../index.js';
 import { uploadToGridFS } from '../lib/upload.js';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
@@ -19,7 +18,7 @@ interface Counter {
   seq: number;
 }
 
-export function bugsRouter(db: Db): Router {
+export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   const router = Router();
   const bugsCollection = db.collection('bugs');
   const countersCollection = db.collection<Counter>('counters');
@@ -50,8 +49,12 @@ export function bugsRouter(db: Db): Router {
         { $inc: { seq: 1 } },
         { returnDocument: 'after', upsert: true },
       );
+      if (!counter) {
+        res.status(500).json({ error: 'Failed to generate bug ID' });
+        return;
+      }
 
-      const bugId = `TRK-${String(counter!.seq)}`;
+      const bugId = `TRK-${String(counter.seq)}`;
 
       const attachments: Bug['attachments'] = {};
       const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
