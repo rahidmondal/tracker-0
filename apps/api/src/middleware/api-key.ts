@@ -9,7 +9,7 @@ declare global {
 }
 
 export function apiKeyMiddleware(req: Request, res: Response, next: NextFunction) {
-  const apiKey = req.headers['x-api-key'] as string | undefined;
+  const apiKey = (req.headers['x-api-key'] as string | undefined) ?? (req.query.apiKey as string | undefined);
   const validKey = process.env.PLACEHOLDER_API_KEY;
 
   if (!validKey) {

@@ -1,7 +1,7 @@
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express, { Request, Response } from 'express';
-import { GridFSBucket, MongoClient } from 'mongodb';
+import { GridFSBucket, MongoClient, ObjectId } from 'mongodb';
 import { initializeDatabase } from './lib/db-init.js';
 import { apiKeyMiddleware } from './middleware/api-key.js';
 import { bugsRouter } from './routes/bugs.js';
@@ -36,6 +36,30 @@ async function startServer() {
     });
 
     app.use('/api/bugs', apiKeyMiddleware, bugsRouter(db, bucket));
+
+    // ─── GET /api/attachments/:id — Serve GridFS files ────────────
+    app.get('/api/attachments/:id', apiKeyMiddleware, async (req: Request, res: Response) => {
+      try {
+        const fileId = new ObjectId(req.params.id as string);
+        const filesCollection = db.collection('attachments.files');
+        const file = await filesCollection.findOne({ _id: fileId });
+
+        if (!file) {
+          res.status(404).json({ error: 'Attachment not found' });
+          return;
+        }
+
+        const contentType =
+          (file.metadata as { contentType?: string } | undefined)?.contentType ?? 'application/octet-stream';
+        res.set('Content-Type', contentType);
+
+        const downloadStream = bucket.openDownloadStream(fileId);
+        downloadStream.pipe(res);
+      } catch (error) {
+        console.error('[attachments]: Failed to serve attachment', error);
+        res.status(500).json({ error: 'Internal server error' });
+      }
+    });
 
     app.listen(port, () => {
       console.info(`[server]: API is running at http://localhost:${String(port)}`);

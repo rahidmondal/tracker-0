@@ -38,3 +38,9 @@ export interface User<T = any> {
   apiKey: string;
   createdAt: string;
 }
+
+export interface UpdateBugPayload {
+  title?: string;
+  description?: string;
+  status?: BugStatus;
+}
