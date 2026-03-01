@@ -22,7 +22,7 @@
     <script>
       // Init theme before React renders to prevent flash of wrong theme
       (function () {
-        var t = localStorage.getItem('tracker0-theme');
+        let t = localStorage.getItem('tracker0-theme');
         if (t !== 'light' && t !== 'dark') {
           t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
