@@ -1,3 +1,5 @@
+import type { Bug, UpdateBugPayload } from '@tracker-0/shared';
+
 const API_KEY_STORAGE_KEY = 'tracker0_api_key';
 const API_BASE = '/api';
 
@@ -43,8 +45,6 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
 }
 
 // ─── Typed API functions ────────────────────────────────────────────
-
-import type { Bug, UpdateBugPayload } from '@tracker-0/shared';
 
 export function fetchBugs(): Promise<Bug[]> {
   return apiFetch<Bug[]>('/bugs');
