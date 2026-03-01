@@ -44,7 +44,7 @@ function validateApiKey(apiKey: string | undefined, res: Response): boolean {
  * Standard API key middleware — accepts the key from the `x-api-key` header only.
  */
 export function apiKeyMiddleware(req: Request, res: Response, next: NextFunction) {
-  const apiKey = req.headers['x-api-key'] as string | undefined;
+  const apiKey = req.get('x-api-key');
 
   if (!validateApiKey(apiKey, res)) return;
 
@@ -57,7 +57,7 @@ export function apiKeyMiddleware(req: Request, res: Response, next: NextFunction
  * Use ONLY on routes where clients cannot set custom headers (e.g. <img>/<video> src).
  */
 export function apiKeyWithQueryMiddleware(req: Request, res: Response, next: NextFunction) {
-  const apiKey = (req.headers['x-api-key'] as string | undefined) ?? queryApiKey(req);
+  const apiKey = req.get('x-api-key') ?? queryApiKey(req);
 
   if (!validateApiKey(apiKey, res)) return;
 
