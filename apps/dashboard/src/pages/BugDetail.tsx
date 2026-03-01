@@ -76,6 +76,16 @@ const STATUS_OPTIONS: { value: BugStatus; label: string }[] = [
   { value: 'closed', label: 'Closed' },
 ];
 
+/** Only allow http(s) links — blocks javascript:, data:, etc. */
+function isSafeUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 // ─── Main Component ────────────────────────────────────────────
 export function BugDetail() {
   const { bugId } = useParams<{ bugId: string }>();
@@ -328,9 +338,13 @@ export function BugDetail() {
             <div className="meta-item" style={{ marginBottom: 8 }}>
               <label>URL</label>
               <p>
-                <a href={bug.location.href} target="_blank" rel="noreferrer">
-                  {bug.location.href || '—'}
-                </a>
+                {bug.location.href && isSafeUrl(bug.location.href) ? (
+                  <a href={bug.location.href} target="_blank" rel="noreferrer">
+                    {bug.location.href}
+                  </a>
+                ) : (
+                  <span>{bug.location.href || '—'}</span>
+                )}
               </p>
             </div>
             <div className="meta-item">
