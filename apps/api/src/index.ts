@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 import express, { Request, Response } from 'express';
 import { GridFSBucket, MongoClient, ObjectId } from 'mongodb';
 import { initializeDatabase } from './lib/db-init.js';
-import { apiKeyMiddleware } from './middleware/api-key.js';
+import { apiKeyMiddleware, apiKeyWithQueryMiddleware } from './middleware/api-key.js';
 import { bugsRouter } from './routes/bugs.js';
 
 dotenv.config();
@@ -38,7 +38,7 @@ async function startServer() {
     app.use('/api/bugs', apiKeyMiddleware, bugsRouter(db, bucket));
 
     // ─── GET /api/attachments/:id — Serve GridFS files ────────────
-    app.get('/api/attachments/:id', apiKeyMiddleware, async (req: Request, res: Response) => {
+    app.get('/api/attachments/:id', apiKeyWithQueryMiddleware, async (req: Request, res: Response) => {
       try {
         const rawId = req.params.id as string;
         if (!ObjectId.isValid(rawId)) {
