@@ -84,7 +84,21 @@ export function BugList() {
             </thead>
             <tbody>
               {bugs.map(bug => (
-                <tr key={bug.bugId} id={`bug-row-${bug.bugId}`} onClick={() => navigate(`/bugs/${bug.bugId}`)}>
+                <tr
+                  key={bug.bugId}
+                  id={`bug-row-${bug.bugId}`}
+                  role="link"
+                  tabIndex={0}
+                  aria-label={`View bug ${bug.bugId}: ${bug.title}`}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => navigate(`/bugs/${bug.bugId}`)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(`/bugs/${bug.bugId}`);
+                    }
+                  }}
+                >
                   <td className="bug-id">{bug.bugId}</td>
                   <td className="bug-title">
                     <BugIcon size={14} style={{ marginRight: 6, verticalAlign: -2, opacity: 0.5 }} />
