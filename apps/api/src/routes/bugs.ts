@@ -138,6 +138,10 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
       const updateFields: Record<string, string> = {};
 
       if (payload.title !== undefined) {
+        if (typeof payload.title !== 'string') {
+          res.status(400).json({ error: 'Title must be a string' });
+          return;
+        }
         const trimmed = payload.title.trim();
         if (!trimmed) {
           res.status(400).json({ error: 'Title cannot be empty' });
@@ -147,6 +151,10 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
       }
 
       if (payload.description !== undefined) {
+        if (typeof payload.description !== 'string') {
+          res.status(400).json({ error: 'Description must be a string' });
+          return;
+        }
         updateFields.description = payload.description.trim();
       }
 
