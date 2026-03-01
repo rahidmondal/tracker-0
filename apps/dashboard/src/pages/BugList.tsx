@@ -31,7 +31,7 @@ export function BugList() {
         setError(err instanceof ApiError ? err.message : 'Failed to load bugs');
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [getApiKey, fetchBugs]);
 
   if (loading) {
     return (
