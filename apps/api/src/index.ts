@@ -2,6 +2,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import express, { Request, Response } from 'express';
 import { GridFSBucket, MongoClient, ObjectId } from 'mongodb';
+import { pipeline } from 'node:stream/promises';
 import { initializeDatabase } from './lib/db-init.js';
 import { apiKeyMiddleware, apiKeyWithQueryMiddleware } from './middleware/api-key.js';
 import { bugsRouter } from './routes/bugs.js';
@@ -60,10 +61,12 @@ async function startServer() {
         res.set('Content-Type', contentType);
 
         const downloadStream = bucket.openDownloadStream(fileId);
-        downloadStream.pipe(res);
+        await pipeline(downloadStream, res);
       } catch (error) {
         console.error('[attachments]: Failed to serve attachment', error);
-        res.status(500).json({ error: 'Internal server error' });
+        if (!res.headersSent) {
+          res.status(500).json({ error: 'Internal server error' });
+        }
       }
     });
 
