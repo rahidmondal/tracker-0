@@ -40,7 +40,13 @@ async function startServer() {
     // ─── GET /api/attachments/:id — Serve GridFS files ────────────
     app.get('/api/attachments/:id', apiKeyMiddleware, async (req: Request, res: Response) => {
       try {
-        const fileId = new ObjectId(req.params.id as string);
+        const rawId = req.params.id as string;
+        if (!ObjectId.isValid(rawId)) {
+          res.status(400).json({ error: 'Invalid attachment ID' });
+          return;
+        }
+
+        const fileId = new ObjectId(rawId);
         const filesCollection = db.collection('attachments.files');
         const file = await filesCollection.findOne({ _id: fileId });
 
