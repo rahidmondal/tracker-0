@@ -9,7 +9,19 @@ declare global {
 }
 
 export function apiKeyMiddleware(req: Request, res: Response, next: NextFunction) {
-  const apiKey = (req.headers['x-api-key'] as string | undefined) ?? (req.query.apiKey as string | undefined);
+  // Always accept API key from the header.
+  let apiKey = req.headers['x-api-key'] as string | undefined;
+
+  // Only fall back to query-string key for GET requests (e.g. <img>/<video> src
+  // that cannot set custom headers). Reject arrays — take the first value.
+  if (!apiKey && req.method === 'GET') {
+    const queryKey = req.query.apiKey;
+    apiKey = Array.isArray(queryKey)
+      ? (queryKey[0] as string | undefined)
+      : typeof queryKey === 'string'
+        ? queryKey
+        : undefined;
+  }
   const validKey = process.env.PLACEHOLDER_API_KEY;
 
   if (!validKey) {
