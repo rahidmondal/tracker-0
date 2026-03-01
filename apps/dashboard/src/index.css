@@ -3,8 +3,6 @@
    Light/Dark Theme with extension-matched palette
    ═══════════════════════════════════════════════════════════════ */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-
 /* ─── Light Theme (default — matches extension palette) ───── */
 :root,
 [data-theme='light'] {
