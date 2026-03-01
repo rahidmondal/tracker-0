@@ -11,7 +11,7 @@ import {
   Trash2,
   Video,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, deleteBug, fetchBug, getAttachmentUrl, updateBug } from '../lib/api';
 
@@ -105,12 +105,25 @@ export function BugDetail() {
   const [showDelete, setShowDelete] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
+  const toastTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
   const addToast = useCallback((type: 'success' | 'error', message: string) => {
     const id = ++toastId;
     setToasts(prev => [...prev, { id, type, message }]);
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
+      toastTimers.current.delete(timer);
     }, 3500);
+    toastTimers.current.add(timer);
+  }, []);
+
+  // Clear pending toast timers on unmount
+  useEffect(() => {
+    const timers = toastTimers.current;
+    return () => {
+      timers.forEach(t => clearTimeout(t));
+      timers.clear();
+    };
   }, []);
 
   useEffect(() => {
