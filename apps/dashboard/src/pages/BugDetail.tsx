@@ -49,13 +49,36 @@ function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  // Focus the cancel button on mount so keyboard users start in a safe position
+  useEffect(() => {
+    cancelRef.current?.focus();
+  }, []);
+
+  // Close on Escape key
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [onCancel]);
+
   return (
     <div className="dialog-overlay" onClick={onCancel}>
-      <div className="dialog" onClick={e => e.stopPropagation()}>
-        <h3>{title}</h3>
-        <p>{message}</p>
+      <div
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-dialog-title"
+        aria-describedby="confirm-dialog-message"
+        onClick={e => e.stopPropagation()}
+      >
+        <h3 id="confirm-dialog-title">{title}</h3>
+        <p id="confirm-dialog-message">{message}</p>
         <div className="dialog-actions">
-          <button className="btn btn-secondary" onClick={onCancel} id="cancel-delete-btn">
+          <button ref={cancelRef} className="btn btn-secondary" onClick={onCancel} id="cancel-delete-btn">
             Cancel
           </button>
           <button className="btn btn-danger" onClick={onConfirm} id="confirm-delete-btn">
