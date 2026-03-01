@@ -8,8 +8,12 @@ declare global {
   }
 }
 
+/**
+ * API key middleware — accepts the key from the `x-api-key` header only.
+ * API keys must never be transmitted via query strings (they are logged, cached,
+ * and stored in browser history).
+ */
 export function apiKeyMiddleware(req: Request, res: Response, next: NextFunction) {
-  const apiKey = req.headers['x-api-key'] as string | undefined;
   const validKey = process.env.PLACEHOLDER_API_KEY;
 
   if (!validKey) {
@@ -17,6 +21,8 @@ export function apiKeyMiddleware(req: Request, res: Response, next: NextFunction
     res.status(500).json({ error: 'Server misconfiguration' });
     return;
   }
+
+  const apiKey = req.get('x-api-key');
 
   if (!apiKey || apiKey !== validKey) {
     res.status(401).json({ error: 'Invalid or missing API key' });
