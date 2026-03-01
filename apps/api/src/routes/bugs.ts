@@ -159,6 +159,10 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
       }
 
       if (payload.status !== undefined) {
+        if (typeof payload.status !== 'string') {
+          res.status(400).json({ error: 'Status must be a string' });
+          return;
+        }
         if (!VALID_STATUSES.includes(payload.status)) {
           res.status(400).json({ error: `Invalid status. Must be one of: ${VALID_STATUSES.join(', ')}` });
           return;

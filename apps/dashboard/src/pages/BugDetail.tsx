@@ -128,7 +128,12 @@ export function BugDetail() {
   const [showDelete, setShowDelete] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
+  // Attachment blob URLs — must be declared here (before any returns) to satisfy Rules of Hooks
+  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
+  const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
+
   const toastTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const deleteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const addToast = useCallback((type: 'success' | 'error', message: string) => {
     const id = ++toastId;
@@ -140,12 +145,13 @@ export function BugDetail() {
     toastTimers.current.add(timer);
   }, []);
 
-  // Clear pending toast timers on unmount
+  // Clear pending timers on unmount
   useEffect(() => {
     const timers = toastTimers.current;
     return () => {
       timers.forEach(t => clearTimeout(t));
       timers.clear();
+      if (deleteTimer.current) clearTimeout(deleteTimer.current);
     };
   }, []);
 
@@ -162,7 +168,7 @@ export function BugDetail() {
         setError(err instanceof ApiError ? err.message : 'Failed to load bug');
       })
       .finally(() => setLoading(false));
-  }, [bugId]);
+  }, [bugId, fetchBug]);
 
   // Track dirty state
   useEffect(() => {
@@ -190,7 +196,7 @@ export function BugDetail() {
     try {
       await deleteBug(bugId);
       addToast('success', `Deleted ${bugId}`);
-      setTimeout(() => navigate('/'), 500);
+      deleteTimer.current = setTimeout(() => navigate('/'), 500);
     } catch (err) {
       addToast('error', err instanceof ApiError ? err.message : 'Failed to delete');
     }
@@ -215,9 +221,6 @@ export function BugDetail() {
   }
 
   // Fetch attachment blob URLs via header-based auth (no query-string keys)
-  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
-  const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
-
   useEffect(() => {
     if (!bug) return;
     const urls: string[] = [];
