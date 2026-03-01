@@ -9,57 +9,25 @@ declare global {
 }
 
 /**
- * Resolve apiKey from the query string, handling the string[] edge case.
+ * API key middleware — accepts the key from the `x-api-key` header only.
+ * API keys must never be transmitted via query strings (they are logged, cached,
+ * and stored in browser history).
  */
-function queryApiKey(req: Request): string | undefined {
-  const queryKey = req.query.apiKey;
-  return Array.isArray(queryKey)
-    ? (queryKey[0] as string | undefined)
-    : typeof queryKey === 'string'
-      ? queryKey
-      : undefined;
-}
-
-/**
- * Shared validation logic used by both middleware variants.
- */
-function validateApiKey(apiKey: string | undefined, res: Response): boolean {
+export function apiKeyMiddleware(req: Request, res: Response, next: NextFunction) {
   const validKey = process.env.PLACEHOLDER_API_KEY;
 
   if (!validKey) {
     console.error('[auth]: PLACEHOLDER_API_KEY not set in environment');
     res.status(500).json({ error: 'Server misconfiguration' });
-    return false;
+    return;
   }
+
+  const apiKey = req.get('x-api-key');
 
   if (!apiKey || apiKey !== validKey) {
     res.status(401).json({ error: 'Invalid or missing API key' });
-    return false;
+    return;
   }
-
-  return true;
-}
-
-/**
- * Standard API key middleware — accepts the key from the `x-api-key` header only.
- */
-export function apiKeyMiddleware(req: Request, res: Response, next: NextFunction) {
-  const apiKey = req.get('x-api-key');
-
-  if (!validateApiKey(apiKey, res)) return;
-
-  req.reporterId = 'placeholder-reporter-id';
-  next();
-}
-
-/**
- * Opt-in variant that also accepts the key from the `apiKey` query parameter.
- * Use ONLY on routes where clients cannot set custom headers (e.g. <img>/<video> src).
- */
-export function apiKeyWithQueryMiddleware(req: Request, res: Response, next: NextFunction) {
-  const apiKey = req.get('x-api-key') ?? queryApiKey(req);
-
-  if (!validateApiKey(apiKey, res)) return;
 
   req.reporterId = 'placeholder-reporter-id';
   next();

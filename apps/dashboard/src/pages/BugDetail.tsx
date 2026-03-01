@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ApiError, deleteBug, fetchBug, getAttachmentUrl, updateBug } from '../lib/api';
+import { ApiError, deleteBug, fetchAttachmentBlobUrl, fetchBug, updateBug } from '../lib/api';
 
 // ─── Toast ─────────────────────────────────────────────────────
 interface Toast {
@@ -214,8 +214,39 @@ export function BugDetail() {
     );
   }
 
-  const screenshotUrl = bug.attachments?.screenshotId ? getAttachmentUrl(String(bug.attachments.screenshotId)) : null;
-  const recordingUrl = bug.attachments?.recordingId ? getAttachmentUrl(String(bug.attachments.recordingId)) : null;
+  // Fetch attachment blob URLs via header-based auth (no query-string keys)
+  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
+  const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!bug) return;
+    const urls: string[] = [];
+
+    if (bug.attachments?.screenshotId) {
+      fetchAttachmentBlobUrl(String(bug.attachments.screenshotId))
+        .then(url => {
+          urls.push(url);
+          setScreenshotUrl(url);
+        })
+        .catch(() => {
+          /* attachment load failure is non-fatal */
+        });
+    }
+    if (bug.attachments?.recordingId) {
+      fetchAttachmentBlobUrl(String(bug.attachments.recordingId))
+        .then(url => {
+          urls.push(url);
+          setRecordingUrl(url);
+        })
+        .catch(() => {
+          /* attachment load failure is non-fatal */
+        });
+    }
+
+    return () => {
+      urls.forEach(u => URL.revokeObjectURL(u));
+    };
+  }, [bug]);
 
   return (
     <>

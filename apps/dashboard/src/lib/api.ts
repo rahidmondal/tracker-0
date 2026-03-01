@@ -67,7 +67,25 @@ export function deleteBug(bugId: string): Promise<{ message: string }> {
   });
 }
 
-export function getAttachmentUrl(id: string): string {
+/**
+ * Fetch an attachment via the `x-api-key` header and return a blob URL.
+ * The caller is responsible for revoking the URL when no longer needed
+ * (via URL.revokeObjectURL) to avoid memory leaks.
+ */
+export async function fetchAttachmentBlobUrl(id: string): Promise<string> {
   const apiKey = getApiKey();
-  return `${API_BASE}/attachments/${id}?apiKey=${encodeURIComponent(apiKey)}`;
+  if (!apiKey) {
+    throw new ApiError(401, 'API key not configured. Go to Settings to set it.');
+  }
+
+  const res = await fetch(`${API_BASE}/attachments/${id}`, {
+    headers: { 'X-API-Key': apiKey },
+  });
+
+  if (!res.ok) {
+    throw new ApiError(res.status, `Failed to load attachment (${String(res.status)})`);
+  }
+
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
 }
