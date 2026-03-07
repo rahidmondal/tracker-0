@@ -13,10 +13,13 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use(
   config => {
-    const token = useAuthStore.getState().token;
+    const state = useAuthStore.getState();
+    const token = state.token;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    const apiKey = state.user?.apiKey ?? 'tk0_dev_placeholder_key_12345';
+    config.headers['x-api-key'] = apiKey;
     return config;
   },
   (error: unknown) => Promise.reject(error instanceof Error ? error : new Error(String(error))),
@@ -70,13 +73,16 @@ export async function deleteBug(bugId: string): Promise<{ message: string }> {
  * (via URL.revokeObjectURL) to avoid memory leaks.
  */
 export async function fetchAttachmentBlobUrl(id: string): Promise<string> {
-  const token = useAuthStore.getState().token;
+  const state = useAuthStore.getState();
+  const token = state.token;
   if (!token) {
     throw new ApiError(401, 'Not authenticated');
   }
 
+  const apiKey = state.user?.apiKey ?? 'tk0_dev_placeholder_key_12345';
+
   const res = await fetch(`${API_BASE}/attachments/${id}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${token}`, 'x-api-key': apiKey },
   });
 
   if (!res.ok) {

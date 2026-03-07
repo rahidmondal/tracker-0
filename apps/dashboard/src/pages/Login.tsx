@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { User, userLoginSchema, z } from '@tracker-0/shared';
+import { userLoginSchema, z } from '@tracker-0/shared';
 import axios from 'axios';
 import { AlertCircle, CheckCircle, LogIn } from 'lucide-react';
 import { useState } from 'react';
@@ -9,6 +9,16 @@ import { apiClient } from '../lib/api';
 import { useAuthStore } from '../store/auth';
 
 type LoginFormValues = z.infer<typeof userLoginSchema>;
+
+interface LoginResponse {
+  token: string;
+  user: {
+    _id: string;
+    email: string;
+    name: string;
+    role: 'admin' | 'developer' | 'tester';
+  };
+}
 
 export function Login() {
   const navigate = useNavigate();
@@ -30,16 +40,25 @@ export function Login() {
   const onSubmit = async (data: LoginFormValues) => {
     setError('');
     try {
-      const response = await apiClient.post<{ token: string; user: User }>('/auth/login', data);
+      const response = await apiClient.post<LoginResponse>('/auth/login', data);
+      const { token, user } = response.data;
 
-      setAuth(response.data.token, response.data.user);
+      setAuth(token, {
+        _id: user._id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        apiKey: 'tk0_dev_placeholder_key_12345',
+        createdAt: new Date().toISOString(),
+      });
+
       void navigate('/');
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        const data = err.response?.data as { error?: string; details?: string } | undefined;
-        setError(data?.error ?? data?.details ?? 'Invalid credentials. Please try again.');
+        const data = err.response?.data as { error?: string } | undefined;
+        setError(data?.error ?? 'Invalid credentials. Please try again.');
       } else {
-        setError('Invalid credentials. Please try again.');
+        setError('Something went wrong. Please try again.');
       }
     }
   };
