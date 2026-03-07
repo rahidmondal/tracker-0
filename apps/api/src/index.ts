@@ -5,6 +5,7 @@ import { GridFSBucket, MongoClient, ObjectId } from 'mongodb';
 import { pipeline } from 'node:stream/promises';
 import { initializeDatabase } from './lib/db-init.js';
 import { apiKeyMiddleware } from './middleware/api-key.js';
+import { authRouter } from './routes/auth.js';
 import { bugsRouter } from './routes/bugs.js';
 
 dotenv.config();
@@ -37,6 +38,7 @@ async function startServer() {
     });
 
     app.use('/api/bugs', apiKeyMiddleware, bugsRouter(db, bucket));
+    app.use('/api/auth', authRouter(db));
 
     // ─── GET /api/attachments/:id — Serve GridFS files ────────────
     app.get('/api/attachments/:id', apiKeyMiddleware, async (req: Request, res: Response) => {

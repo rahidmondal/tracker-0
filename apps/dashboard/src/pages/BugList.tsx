@@ -2,7 +2,8 @@ import type { Bug } from '@tracker-0/shared';
 import { AlertCircle, Bug as BugIcon, Inbox } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ApiError, fetchBugs, getApiKey } from '../lib/api';
+import { ApiError, fetchBugs } from '../lib/api';
+import { useAuthStore } from '../store/auth';
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -15,14 +16,16 @@ function statusClass(status: string): string {
 
 export function BugList() {
   const navigate = useNavigate();
+  const token = useAuthStore(state => state.token);
   const [bugs, setBugs] = useState<Bug[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!getApiKey()) {
-      setError('No API key set. Go to Settings to configure it.');
-      setLoading(false);
+    if (!token) {
+      setTimeout(() => {
+        setLoading(false);
+      }, 0);
       return;
     }
     fetchBugs()
@@ -30,8 +33,19 @@ export function BugList() {
       .catch((err: unknown) => {
         setError(err instanceof ApiError ? err.message : 'Failed to load bugs');
       })
-      .finally(() => setLoading(false));
-  }, [getApiKey, fetchBugs]);
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [token]);
+
+  if (!token) {
+    return (
+      <div className="error-banner">
+        <AlertCircle size={16} />
+        You are not authenticated. Please log in.
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -95,7 +109,7 @@ export function BugList() {
                   onKeyDown={e => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      navigate(`/bugs/${bug.bugId}`);
+                      void navigate(`/bugs/${bug.bugId}`);
                     }
                   }}
                 >

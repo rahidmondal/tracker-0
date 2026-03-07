@@ -1,3 +1,6 @@
+import { z } from 'zod';
+export { z };
+
 export type BugStatus = 'open' | 'in-progress' | 'resolved' | 'closed';
 
 export interface BugLocation {
@@ -44,3 +47,21 @@ export interface UpdateBugPayload {
   description?: string;
   status?: BugStatus;
 }
+
+export const userRegistrationSchema = z.object({
+  email: z.email('Invalid email address'),
+  password: z
+    .string()
+    .min(10, 'Password must be at least 10 characters')
+    .regex(/^[a-zA-Z0-9_!@#$%^&*()-]+$/, 'Password contains invalid characters'),
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+});
+
+export type UserRegistrationPayload = z.infer<typeof userRegistrationSchema>;
+
+export const userLoginSchema = z.object({
+  email: z.email('Invalid email address'),
+  password: z.string().min(1, 'Password is required'),
+});
+
+export type UserLoginPayload = z.infer<typeof userLoginSchema>;

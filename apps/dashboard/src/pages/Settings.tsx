@@ -1,15 +1,12 @@
 import { CheckCircle, KeyRound, Loader, XCircle } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { ApiError, fetchBugs, getApiKey, setApiKey } from '../lib/api';
+import { useState } from 'react';
+import { ApiError, fetchBugs } from '../lib/api';
+import { useAuthStore } from '../store/auth';
 
 export function Settings() {
-  const [key, setKey] = useState(getApiKey);
+  const token = useAuthStore(state => state.token);
   const [status, setStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    setApiKey(key);
-  }, [key]);
 
   const testConnection = async () => {
     setStatus('testing');
@@ -33,19 +30,20 @@ export function Settings() {
 
       <div className="card settings-card">
         <div className="card-header">
-          <h3>API Configuration</h3>
+          <h3>API Connection Info</h3>
           <KeyRound size={16} style={{ color: 'var(--color-text-dim)' }} />
         </div>
 
         <div className="form-group">
-          <label htmlFor="api-key-input">API Key</label>
+          <label htmlFor="api-key-input">Current Session Token</label>
           <input
             id="api-key-input"
             type="password"
             className="input"
-            value={key}
-            onChange={e => setKey(e.target.value)}
-            placeholder="Enter your API key (e.g. tk0_dev_...)"
+            value={token ?? ''}
+            readOnly
+            disabled
+            placeholder="Log in to generate a session token"
           />
         </div>
 
@@ -53,7 +51,7 @@ export function Settings() {
           id="test-connection-btn"
           className="btn btn-primary"
           onClick={() => void testConnection()}
-          disabled={!key.trim() || status === 'testing'}
+          disabled={!token || status === 'testing'}
         >
           {status === 'testing' ? (
             <>
