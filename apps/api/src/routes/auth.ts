@@ -1,6 +1,7 @@
-import { userRegistrationSchema, z } from '@tracker-0/shared';
+import { userLoginSchema, userRegistrationSchema, z } from '@tracker-0/shared';
 import bcrypt from 'bcrypt';
 import { Request, Response, Router } from 'express';
+import jwt from 'jsonwebtoken';
 import { Db } from 'mongodb';
 
 export function authRouter(db: Db): Router {
@@ -54,6 +55,62 @@ export function authRouter(db: Db): Router {
       return;
     } catch (error) {
       console.error('[auth]: Registration failed', error);
+      res.status(500).json({ error: 'Internal server error' });
+      return;
+    }
+  });
+
+  router.post('/login', async (req: Request, res: Response): Promise<void> => {
+    try {
+      // 1. Validate payload
+      const parseResult = userLoginSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        res.status(400).json({
+          error: 'Validation failed',
+          details: z.treeifyError(parseResult.error),
+        });
+        return;
+      }
+
+      const { email, password } = parseResult.data;
+
+      // 2. Fetch User
+      const user = await users.findOne({ email });
+      if (!user) {
+        res.status(401).json({ error: 'Invalid credentials' });
+        return;
+      }
+
+      // 3. Verify Password
+      const isValidPassword = await bcrypt.compare(password, user.password as string);
+      if (!isValidPassword) {
+        res.status(401).json({ error: 'Invalid credentials' });
+        return;
+      }
+
+      // 4. Issue JWT
+      const jwtSecret = process.env.JWT_SECRET;
+      if (!jwtSecret) {
+        console.error('[auth]: Missing JWT_SECRET environment variable!');
+        res.status(500).json({ error: 'Internal server error' });
+        return;
+      }
+
+      const token = jwt.sign({ userId: user._id.toString() }, jwtSecret, { expiresIn: '7d' });
+
+      res.status(200).json({
+        message: 'Login successful',
+        token,
+        user: {
+          _id: user._id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        },
+      });
+      return;
+    } catch (error) {
+      console.error('[auth]: Login failed', error);
       res.status(500).json({ error: 'Internal server error' });
       return;
     }
