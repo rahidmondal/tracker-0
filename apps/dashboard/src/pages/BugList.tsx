@@ -16,15 +16,16 @@ function statusClass(status: string): string {
 
 export function BugList() {
   const navigate = useNavigate();
+  const token = useAuthStore(state => state.token);
   const [bugs, setBugs] = useState<Bug[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const token = useAuthStore.getState().token;
     if (!token) {
-      setError('You are not authenticated. Please log in.');
-      setLoading(false);
+      setTimeout(() => {
+        setLoading(false);
+      }, 0);
       return;
     }
     fetchBugs()
@@ -32,8 +33,19 @@ export function BugList() {
       .catch((err: unknown) => {
         setError(err instanceof ApiError ? err.message : 'Failed to load bugs');
       })
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [token]);
+
+  if (!token) {
+    return (
+      <div className="error-banner">
+        <AlertCircle size={16} />
+        You are not authenticated. Please log in.
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -97,7 +109,7 @@ export function BugList() {
                   onKeyDown={e => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      navigate(`/bugs/${bug.bugId}`);
+                      void navigate(`/bugs/${bug.bugId}`);
                     }
                   }}
                 >

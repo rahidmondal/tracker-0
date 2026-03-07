@@ -2,7 +2,7 @@ import reactConfig from '@tracker-0/config-eslint/react';
 
 export default [
   {
-    ignores: ['dist', 'node_modules', 'vite.config.ts'],
+    ignores: ['dist', 'node_modules', 'vite.config.ts', 'eslint.config.js'],
   },
   ...reactConfig,
   {

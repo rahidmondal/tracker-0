@@ -40,7 +40,7 @@ export function Settings() {
             id="api-key-input"
             type="password"
             className="input"
-            value={token || ''}
+            value={token ?? ''}
             readOnly
             disabled
             placeholder="Log in to generate a session token"

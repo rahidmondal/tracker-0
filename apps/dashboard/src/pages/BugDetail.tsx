@@ -62,7 +62,9 @@ function ConfirmDialog({
       if (e.key === 'Escape') onCancel();
     };
     document.addEventListener('keydown', handleKey);
-    return () => document.removeEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+    };
   }, [onCancel]);
 
   return (
@@ -73,7 +75,9 @@ function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-message"
-        onClick={e => e.stopPropagation()}
+        onClick={e => {
+          e.stopPropagation();
+        }}
       >
         <h3 id="confirm-dialog-title">{title}</h3>
         <p id="confirm-dialog-message">{message}</p>
@@ -149,7 +153,9 @@ export function BugDetail() {
   useEffect(() => {
     const timers = toastTimers.current;
     return () => {
-      timers.forEach(t => clearTimeout(t));
+      timers.forEach(t => {
+        clearTimeout(t);
+      });
       timers.clear();
       if (deleteTimer.current) clearTimeout(deleteTimer.current);
     };
@@ -167,8 +173,10 @@ export function BugDetail() {
       .catch((err: unknown) => {
         setError(err instanceof ApiError ? err.message : 'Failed to load bug');
       })
-      .finally(() => setLoading(false));
-  }, [bugId, fetchBug]);
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [bugId]);
 
   // Track dirty state
   useEffect(() => {
@@ -202,6 +210,39 @@ export function BugDetail() {
     }
   };
 
+  // Fetch attachment blob URLs via header-based auth (no query-string keys)
+  useEffect(() => {
+    if (!bug) return;
+    const urls: string[] = [];
+
+    if (bug.attachments.screenshotId) {
+      fetchAttachmentBlobUrl(String(bug.attachments.screenshotId))
+        .then(url => {
+          urls.push(url);
+          setScreenshotUrl(url);
+        })
+        .catch(() => {
+          /* attachment load failure is non-fatal */
+        });
+    }
+    if (bug.attachments.recordingId) {
+      fetchAttachmentBlobUrl(String(bug.attachments.recordingId))
+        .then(url => {
+          urls.push(url);
+          setRecordingUrl(url);
+        })
+        .catch(() => {
+          /* attachment load failure is non-fatal */
+        });
+    }
+
+    return () => {
+      urls.forEach(u => {
+        URL.revokeObjectURL(u);
+      });
+    };
+  }, [bug]);
+
   if (loading) {
     return (
       <div className="loading-container">
@@ -220,37 +261,6 @@ export function BugDetail() {
     );
   }
 
-  // Fetch attachment blob URLs via header-based auth (no query-string keys)
-  useEffect(() => {
-    if (!bug) return;
-    const urls: string[] = [];
-
-    if (bug.attachments?.screenshotId) {
-      fetchAttachmentBlobUrl(String(bug.attachments.screenshotId))
-        .then(url => {
-          urls.push(url);
-          setScreenshotUrl(url);
-        })
-        .catch(() => {
-          /* attachment load failure is non-fatal */
-        });
-    }
-    if (bug.attachments?.recordingId) {
-      fetchAttachmentBlobUrl(String(bug.attachments.recordingId))
-        .then(url => {
-          urls.push(url);
-          setRecordingUrl(url);
-        })
-        .catch(() => {
-          /* attachment load failure is non-fatal */
-        });
-    }
-
-    return () => {
-      urls.forEach(u => URL.revokeObjectURL(u));
-    };
-  }, [bug]);
-
   return (
     <>
       <ToastContainer toasts={toasts} />
@@ -260,7 +270,9 @@ export function BugDetail() {
           title="Delete Bug Report"
           message={`Are you sure you want to delete ${bug.bugId}? This will also delete all associated screenshots and recordings. This action cannot be undone.`}
           onConfirm={() => void handleDelete()}
-          onCancel={() => setShowDelete(false)}
+          onCancel={() => {
+            setShowDelete(false);
+          }}
         />
       )}
 
@@ -289,7 +301,14 @@ export function BugDetail() {
           <div className="card" style={{ marginBottom: 24 }}>
             <div className="form-group">
               <label htmlFor="bug-title">Title</label>
-              <input id="bug-title" className="input" value={title} onChange={e => setTitle(e.target.value)} />
+              <input
+                id="bug-title"
+                className="input"
+                value={title}
+                onChange={e => {
+                  setTitle(e.target.value);
+                }}
+              />
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label htmlFor="bug-description">Description</label>
@@ -298,7 +317,9 @@ export function BugDetail() {
                 className="input"
                 rows={3}
                 value={description}
-                onChange={e => setDescription(e.target.value)}
+                onChange={e => {
+                  setDescription(e.target.value);
+                }}
               />
             </div>
           </div>
@@ -386,7 +407,9 @@ export function BugDetail() {
                 id="bug-status"
                 className="input"
                 value={status}
-                onChange={e => setStatus(e.target.value as BugStatus)}
+                onChange={e => {
+                  setStatus(e.target.value as BugStatus);
+                }}
               >
                 {STATUS_OPTIONS.map(o => (
                   <option key={o.value} value={o.value}>
@@ -473,7 +496,9 @@ export function BugDetail() {
           <button
             id="delete-bug-btn"
             className="btn btn-danger"
-            onClick={() => setShowDelete(true)}
+            onClick={() => {
+              setShowDelete(true);
+            }}
             style={{ width: '100%' }}
           >
             <Trash2 size={14} />

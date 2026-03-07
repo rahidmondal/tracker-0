@@ -1,8 +1,12 @@
 import { Bug, Moon, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { PublicRoute } from './components/PublicRoute';
 import { BugDetail } from './pages/BugDetail';
 import { BugList } from './pages/BugList';
+import { Login } from './pages/Login';
+import { Register } from './pages/Register';
 import { Settings } from './pages/Settings';
 
 type Theme = 'light' | 'dark';
@@ -16,7 +20,7 @@ function getInitialTheme(): Theme {
   return 'light';
 }
 
-export const App = () => {
+function DashboardLayout() {
   const location = useLocation();
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
@@ -77,12 +81,29 @@ export const App = () => {
 
       {/* ── Main ───────────────────────────────────────────────── */}
       <main className="main-content">
-        <Routes>
+        <Outlet />
+      </main>
+    </>
+  );
+}
+
+export const App = () => {
+  return (
+    <Routes>
+      {/* ── Public Routes (Login/Signup) ─────────────────────── */}
+      <Route element={<PublicRoute />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Route>
+
+      {/* ── Protected Routes (Dashboard) ─────────────────────── */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<DashboardLayout />}>
           <Route path="/" element={<BugList />} />
           <Route path="/bugs/:bugId" element={<BugDetail />} />
           <Route path="/settings" element={<Settings />} />
-        </Routes>
-      </main>
-    </>
+        </Route>
+      </Route>
+    </Routes>
   );
 };

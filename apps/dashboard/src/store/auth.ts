@@ -25,7 +25,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       isAuthenticated: () => {
-        return !!get().token;
+        return Boolean(get().token);
       },
     }),
     {

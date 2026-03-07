@@ -19,16 +19,16 @@ apiClient.interceptors.request.use(
     }
     return config;
   },
-  error => Promise.reject(error),
+  (error: unknown) => Promise.reject(error instanceof Error ? error : new Error(String(error))),
 );
 
 apiClient.interceptors.response.use(
   response => response,
-  error => {
-    if (error.response && error.response.status === 401) {
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
       useAuthStore.getState().clearAuth();
     }
-    return Promise.reject(error);
+    return Promise.reject(error instanceof Error ? error : new Error(String(error)));
   },
 );
 
