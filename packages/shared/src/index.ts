@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export { z };
 
 export type BugStatus = 'open' | 'in-progress' | 'resolved' | 'closed';
 
