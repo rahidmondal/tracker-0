@@ -1,15 +1,36 @@
 import type { Bug, UpdateBugPayload } from '@tracker-0/shared';
+import axios from 'axios';
+import { useAuthStore } from '../store/auth';
 
-const API_KEY_STORAGE_KEY = 'tracker0_api_key';
 const API_BASE = '/api';
 
-export function getApiKey(): string {
-  return localStorage.getItem(API_KEY_STORAGE_KEY) ?? '';
-}
+export const apiClient = axios.create({
+  baseURL: API_BASE,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
 
-export function setApiKey(key: string): void {
-  localStorage.setItem(API_KEY_STORAGE_KEY, key);
-}
+apiClient.interceptors.request.use(
+  config => {
+    const token = useAuthStore.getState().token;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  error => Promise.reject(error),
+);
+
+apiClient.interceptors.response.use(
+  response => response,
+  error => {
+    if (error.response && error.response.status === 401) {
+      useAuthStore.getState().clearAuth();
+    }
+    return Promise.reject(error);
+  },
+);
 
 export class ApiError extends Error {
   constructor(
@@ -21,50 +42,26 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const apiKey = getApiKey();
-  if (!apiKey) {
-    throw new ApiError(401, 'API key not configured. Go to Settings to set it.');
-  }
-
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-API-Key': apiKey,
-      ...options.headers,
-    },
-  });
-
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({ error: res.statusText }))) as { error?: string };
-    throw new ApiError(res.status, body.error ?? `Request failed (${String(res.status)})`);
-  }
-
-  return res.json() as Promise<T>;
-}
-
 // ─── Typed API functions ────────────────────────────────────────────
 
-export function fetchBugs(): Promise<Bug[]> {
-  return apiFetch<Bug[]>('/bugs');
+export async function fetchBugs(): Promise<Bug[]> {
+  const { data } = await apiClient.get<Bug[]>('/bugs');
+  return data;
 }
 
-export function fetchBug(bugId: string): Promise<Bug> {
-  return apiFetch<Bug>(`/bugs/${bugId}`);
+export async function fetchBug(bugId: string): Promise<Bug> {
+  const { data } = await apiClient.get<Bug>(`/bugs/${bugId}`);
+  return data;
 }
 
-export function updateBug(bugId: string, payload: UpdateBugPayload): Promise<Bug> {
-  return apiFetch<Bug>(`/bugs/${bugId}`, {
-    method: 'PUT',
-    body: JSON.stringify(payload),
-  });
+export async function updateBug(bugId: string, payload: UpdateBugPayload): Promise<Bug> {
+  const { data } = await apiClient.put<Bug>(`/bugs/${bugId}`, payload);
+  return data;
 }
 
-export function deleteBug(bugId: string): Promise<{ message: string }> {
-  return apiFetch<{ message: string }>(`/bugs/${bugId}`, {
-    method: 'DELETE',
-  });
+export async function deleteBug(bugId: string): Promise<{ message: string }> {
+  const { data } = await apiClient.delete<{ message: string }>(`/bugs/${bugId}`);
+  return data;
 }
 
 /**
@@ -73,13 +70,13 @@ export function deleteBug(bugId: string): Promise<{ message: string }> {
  * (via URL.revokeObjectURL) to avoid memory leaks.
  */
 export async function fetchAttachmentBlobUrl(id: string): Promise<string> {
-  const apiKey = getApiKey();
-  if (!apiKey) {
-    throw new ApiError(401, 'API key not configured. Go to Settings to set it.');
+  const token = useAuthStore.getState().token;
+  if (!token) {
+    throw new ApiError(401, 'Not authenticated');
   }
 
   const res = await fetch(`${API_BASE}/attachments/${id}`, {
-    headers: { 'X-API-Key': apiKey },
+    headers: { Authorization: `Bearer ${token}` },
   });
 
   if (!res.ok) {

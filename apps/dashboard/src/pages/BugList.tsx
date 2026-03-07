@@ -2,7 +2,8 @@ import type { Bug } from '@tracker-0/shared';
 import { AlertCircle, Bug as BugIcon, Inbox } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ApiError, fetchBugs, getApiKey } from '../lib/api';
+import { ApiError, fetchBugs } from '../lib/api';
+import { useAuthStore } from '../store/auth';
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -20,8 +21,9 @@ export function BugList() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!getApiKey()) {
-      setError('No API key set. Go to Settings to configure it.');
+    const token = useAuthStore.getState().token;
+    if (!token) {
+      setError('You are not authenticated. Please log in.');
       setLoading(false);
       return;
     }
@@ -31,7 +33,7 @@ export function BugList() {
         setError(err instanceof ApiError ? err.message : 'Failed to load bugs');
       })
       .finally(() => setLoading(false));
-  }, [getApiKey, fetchBugs]);
+  }, []);
 
   if (loading) {
     return (
