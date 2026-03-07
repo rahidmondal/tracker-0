@@ -3,10 +3,12 @@ import bcrypt from 'bcrypt';
 import { Request, Response, Router } from 'express';
 import jwt from 'jsonwebtoken';
 import { Db } from 'mongodb';
+import { AuthRequest, createAuthMiddleware } from '../middleware/auth.middleware.js';
 
 export function authRouter(db: Db): Router {
   const router = Router();
   const users = db.collection('users');
+  const requireAuth = createAuthMiddleware(db);
 
   router.post('/register', async (req: Request, res: Response): Promise<void> => {
     try {
@@ -114,6 +116,18 @@ export function authRouter(db: Db): Router {
       res.status(500).json({ error: 'Internal server error' });
       return;
     }
+  });
+
+  router.get('/me', requireAuth, (req: AuthRequest, res: Response): void => {
+    res.status(200).json({
+      message: 'Authenticated',
+      user: {
+        _id: req.user!._id,
+        email: req.user!.email,
+        name: req.user!.name,
+        role: req.user!.role,
+      },
+    });
   });
 
   return router;
