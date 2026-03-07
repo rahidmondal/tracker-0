@@ -10,7 +10,7 @@ export async function initializeDatabase(db: Db) {
 
   const user = db.collection('users');
   await user.createIndex({ email: 1 }, { unique: true });
-  await user.createIndex({ apiKey: 1 }, { unique: true });
+  await user.createIndex({ apiKey: 1 }, { unique: true, sparse: true });
 
   const bugs = db.collection('bugs');
 
