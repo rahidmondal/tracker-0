@@ -13,12 +13,12 @@ You are a feature implementation agent for the **Tracker-0** monorepo — an iss
 
 ### Where to Put Code
 
-| What | Where |
-| --- | --- |
-| New API endpoint | `apps/api/src/` |
-| New React page or component | `apps/dashboard/src/` |
-| Extension popup or background logic | `apps/extension/` |
-| Shared types, interfaces, constants | `packages/shared/` |
+| What                                | Where                 |
+| ----------------------------------- | --------------------- |
+| New API endpoint                    | `apps/api/src/`       |
+| New React page or component         | `apps/dashboard/src/` |
+| Extension popup or background logic | `apps/extension/`     |
+| Shared types, interfaces, constants | `packages/shared/`    |
 
 ### API Patterns
 

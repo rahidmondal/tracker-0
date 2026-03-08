@@ -29,6 +29,7 @@ export interface Bug<T = any> {
     recordingId?: T; // GridFS file reference
   };
   reporterId: T;
+  reporterName?: string;
   status: BugStatus;
   createdAt: string;
 }
