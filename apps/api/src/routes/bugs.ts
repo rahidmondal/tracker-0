@@ -60,7 +60,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   // ─── POST /api/bugs — Create a bug (Extension: API key auth) ──────
   router.post('/', requireApiKey, fileFields, async (req, res) => {
     try {
-      const bugJson = req.body.bug;
+      const bugJson = (req.body as Record<string, unknown>).bug as string | undefined;
       if (!bugJson) {
         res.status(400).json({ error: 'Missing "bug" field in form data' });
         return;
@@ -68,7 +68,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
 
       let bugData: Partial<Bug>;
       try {
-        bugData = JSON.parse(bugJson as string);
+        bugData = JSON.parse(bugJson) as Partial<Bug>;
       } catch {
         res.status(400).json({ error: 'Invalid JSON in "bug" field' });
         return;
@@ -92,14 +92,14 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
       const bugId = `TRK-${String(counter.seq)}`;
 
       const attachments: Bug['attachments'] = {};
-      const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+      const files = req.files as Record<string, Express.Multer.File[]> | undefined;
 
-      if (files?.screenshot?.[0]) {
+      if (files?.screenshot) {
         const file = files.screenshot[0];
         attachments.screenshotId = await uploadToGridFS(bucket, file.buffer, `${bugId}-screenshot.png`, file.mimetype);
       }
 
-      if (files?.recording?.[0]) {
+      if (files?.recording) {
         const file = files.recording[0];
         attachments.recordingId = await uploadToGridFS(bucket, file.buffer, `${bugId}-recording.webm`, file.mimetype);
       }
@@ -190,7 +190,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
         return;
       }
 
-      console.info(`[bugs]: Updated bug ${req.params.bugId}`);
+      console.info(`[bugs]: Updated bug ${String(req.params.bugId)}`);
       res.json(result);
     } catch (error) {
       console.error('[bugs]: Failed to update bug', error);
@@ -201,32 +201,34 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   // ─── DELETE /api/bugs/:bugId — Delete a bug + attachments ─────────
   router.delete('/:bugId', requireAuth, async (req, res) => {
     try {
-      const bug = await bugsCollection.findOne({ bugId: req.params.bugId });
+      const bug = (await bugsCollection.findOne({ bugId: req.params.bugId })) as unknown as Bug | null;
       if (!bug) {
         res.status(404).json({ error: 'Bug not found' });
         return;
       }
 
       // Delete GridFS attachments
-      if (bug.attachments?.screenshotId) {
+      const screenshotId = bug.attachments.screenshotId as string | undefined;
+      if (screenshotId) {
         try {
-          await bucket.delete(new ObjectId(bug.attachments.screenshotId as string));
+          await bucket.delete(new ObjectId(screenshotId));
         } catch (err) {
-          console.warn(`[bugs]: Failed to delete screenshot for ${req.params.bugId}`, err);
+          console.warn(`[bugs]: Failed to delete screenshot for ${String(req.params.bugId)}`, err);
         }
       }
-      if (bug.attachments?.recordingId) {
+      const recordingId = bug.attachments.recordingId as string | undefined;
+      if (recordingId) {
         try {
-          await bucket.delete(new ObjectId(bug.attachments.recordingId as string));
+          await bucket.delete(new ObjectId(recordingId));
         } catch (err) {
-          console.warn(`[bugs]: Failed to delete recording for ${req.params.bugId}`, err);
+          console.warn(`[bugs]: Failed to delete recording for ${String(req.params.bugId)}`, err);
         }
       }
 
-      await bugsCollection.deleteOne({ _id: bug._id });
+      await bugsCollection.deleteOne({ _id: new ObjectId(bug._id as string) });
 
-      console.info(`[bugs]: Deleted bug ${req.params.bugId}`);
-      res.json({ message: `Bug ${req.params.bugId} deleted` });
+      console.info(`[bugs]: Deleted bug ${String(req.params.bugId)}`);
+      res.json({ message: `Bug ${String(req.params.bugId)} deleted` });
     } catch (error) {
       console.error('[bugs]: Failed to delete bug', error);
       res.status(500).json({ error: 'Internal server error' });

@@ -70,7 +70,7 @@ Ensure you are at the monorepo root and have run `pnpm install`.
 2. Open Chrome and navigate to `chrome://extensions/`.
 3. Enable **Developer mode** in the top right.
 4. Click **Load unpacked** and select the `/apps/extension/build/chrome-mv3-dev` directory.
-5. Setup the API key in the extension's side panel (Default local dev key: `tk0_dev_placeholder_key_12345`).
+5. Generate an API Key in the Tracker-0 Dashboard Settings and paste it into the extension's side panel.
 
 ### Production Build
 
