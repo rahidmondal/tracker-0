@@ -1,5 +1,6 @@
 import { ArrowRight, Bug, Moon, Shield, Sun, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { APP_VERSION } from '../constants/version';
 import { useThemeStore } from '../store/theme';
 
 export function Landing() {
@@ -25,7 +26,7 @@ export function Landing() {
       <div className="text-center max-w-2xl mb-16 relative z-10 flex flex-col items-center">
         <div className="inline-flex items-center gap-2 bg-secondary/50 border border-border rounded-full px-4 py-1.5 text-sm text-foreground/80 mb-8 backdrop-blur-sm mt-12 md:mt-0">
           <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
-          v0.0.1 · Developer Preview
+          {APP_VERSION}- Under Development
         </div>
 
         <div className="flex justify-center mb-6">

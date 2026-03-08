@@ -5,7 +5,7 @@ export function PublicRoute() {
   const isAuthenticated = useAuthStore(state => state.isAuthenticated());
 
   if (isAuthenticated) {
-    return <Navigate to="/bugs" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   return <Outlet />;

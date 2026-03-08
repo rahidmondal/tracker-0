@@ -5,9 +5,9 @@
     "allowJs": true,
     "checkJs": false,
     "paths": {
-      "~*": ["./*"],
+      "~*": ["./*"]
     },
-    "jsx": "react-jsx",
+    "jsx": "react-jsx"
   },
-  "include": ["**/*.ts", "**/*.tsx", ".plasmo/index.d.ts"],
+  "include": ["**/*.ts", "**/*.tsx", ".plasmo/index.d.ts"]
 }

@@ -175,13 +175,13 @@ pnpm --filter @tracker-0/extension lint   # Lint Extension
 
 The `.github/agents/` directory contains specialized prompt files that guide AI coding assistants (e.g., GitHub Copilot) when working on this repository. Each agent is scoped to a specific task:
 
-| Agent | File | Purpose |
-| --- | --- | --- |
-| **Code Reviewer** | `code-reviewer.md` | Reviews PRs for correctness, style, and convention adherence |
-| **Feature Builder** | `feature-builder.md` | Implements new features across the full stack |
-| **Bug Fixer** | `bug-fixer.md` | Diagnoses and applies minimal, targeted bug fixes |
-| **Test Writer** | `test-writer.md` | Creates colocated, behavior-driven tests |
-| **Security Reviewer** | `security-reviewer.md` | Identifies vulnerabilities and recommends hardening |
-| **Documentation** | `documentation.md` | Writes and maintains project documentation |
+| Agent                 | File                   | Purpose                                                      |
+| --------------------- | ---------------------- | ------------------------------------------------------------ |
+| **Code Reviewer**     | `code-reviewer.md`     | Reviews PRs for correctness, style, and convention adherence |
+| **Feature Builder**   | `feature-builder.md`   | Implements new features across the full stack                |
+| **Bug Fixer**         | `bug-fixer.md`         | Diagnoses and applies minimal, targeted bug fixes            |
+| **Test Writer**       | `test-writer.md`       | Creates colocated, behavior-driven tests                     |
+| **Security Reviewer** | `security-reviewer.md` | Identifies vulnerabilities and recommends hardening          |
+| **Documentation**     | `documentation.md`     | Writes and maintains project documentation                   |
 
 The root `.github/copilot-instructions.md` provides repo-wide context (project layout, conventions, tooling) that all agents inherit.

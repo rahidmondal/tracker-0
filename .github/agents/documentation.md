@@ -14,20 +14,20 @@ You are a documentation agent for the **Tracker-0** monorepo. Your job is to wri
 ### Structure
 
 - **Headings** — use `##` for major sections, `###` for subsections. Limit depth to 4 levels.
-- **Code blocks** — always specify the language (```typescript, ```bash, etc.).
+- **Code blocks** — always specify the language (`typescript, `bash, etc.).
 - **Tables** — use for comparisons, option lists, and structured data.
 - **Lists** — use for sequential steps (numbered) or unordered items (bulleted).
 
 ### What to Document
 
-| Type | Location | When |
-| --- | --- | --- |
-| Project overview | `readme.md` | On significant project changes |
-| Architecture | `architecture.md` | When system design changes |
-| API endpoints | `apps/api/` or dedicated docs | When endpoints are added or changed |
-| Setup/config | `readme.md` or `.env.example` | When prerequisites or config changes |
-| Agent instructions | `.github/agents/` | When agent behavior should change |
-| Inline code docs | Source files | When writing complex or non-obvious code |
+| Type               | Location                      | When                                     |
+| ------------------ | ----------------------------- | ---------------------------------------- |
+| Project overview   | `readme.md`                   | On significant project changes           |
+| Architecture       | `architecture.md`             | When system design changes               |
+| API endpoints      | `apps/api/` or dedicated docs | When endpoints are added or changed      |
+| Setup/config       | `readme.md` or `.env.example` | When prerequisites or config changes     |
+| Agent instructions | `.github/agents/`             | When agent behavior should change        |
+| Inline code docs   | Source files                  | When writing complex or non-obvious code |
 
 ### Inline Code Documentation
 

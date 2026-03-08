@@ -1,8 +1,9 @@
 import { Bug, Home as HomeIcon, LogOut, Menu, Moon, Settings as SettingsIcon, Sun, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { PublicRoute } from './components/PublicRoute';
+import { APP_VERSION } from './constants/version';
 import { BugDetail } from './pages/BugDetail';
 import { BugList } from './pages/BugList';
 import { Home } from './pages/Home';
@@ -48,13 +49,18 @@ function DashboardLayout() {
       <aside
         className={`fixed inset-y-0 left-0 z-10 flex flex-col w-64 border-r border-border bg-card transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0 ${isSidebarOpen ? 'translate-x-0 pt-16' : '-translate-x-full pt-16'} md:pt-0`}
       >
-        <div className="hidden md:flex p-6 items-center gap-3 border-b border-border">
+        <Link
+          to="/home"
+          className="hidden md:flex p-6 items-center gap-3 border-b border-border hover:bg-secondary/20 transition-colors"
+        >
           <img src="/icon.png" alt="Tracker-0 Logo" className="w-10 h-10 rounded-xl" />
           <div className="flex flex-col">
             <h1 className="font-bold text-xl leading-tight">Tracker-0</h1>
-            <span className="text-xs text-muted-foreground font-medium">Bug Tracker</span>
+            <span className="text-[10px] text-muted-foreground font-semibold px-1.5 py-0.5 bg-secondary rounded-full w-fit">
+              v{APP_VERSION}
+            </span>
           </div>
-        </div>
+        </Link>
 
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           <NavLink
