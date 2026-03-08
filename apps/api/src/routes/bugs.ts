@@ -6,6 +6,8 @@ import multer from 'multer';
 import type { Bug, BugStatus, UpdateBugPayload } from '@tracker-0/shared';
 
 import { uploadToGridFS } from '../lib/upload.js';
+import { createApiKeyMiddleware } from '../middleware/api-key.js';
+import { createAuthMiddleware } from '../middleware/auth.middleware.js';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
@@ -25,9 +27,11 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   const router = Router();
   const bugsCollection = db.collection('bugs');
   const countersCollection = db.collection<Counter>('counters');
+  const requireAuth = createAuthMiddleware(db);
+  const requireApiKey = createApiKeyMiddleware(db);
 
   // ─── GET /api/bugs — List all bugs ────────────────────────────────
-  router.get('/', async (_req, res) => {
+  router.get('/', requireAuth, async (_req, res) => {
     try {
       const bugs = await bugsCollection.find({}).sort({ createdAt: -1 }).toArray();
 
@@ -39,7 +43,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   });
 
   // ─── GET /api/bugs/:bugId — Get single bug ───────────────────────
-  router.get('/:bugId', async (req, res) => {
+  router.get('/:bugId', requireAuth, async (req, res) => {
     try {
       const bug = await bugsCollection.findOne({ bugId: req.params.bugId });
       if (!bug) {
@@ -53,8 +57,8 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
     }
   });
 
-  // ─── POST /api/bugs — Create a bug ───────────────────────────────
-  router.post('/', fileFields, async (req, res) => {
+  // ─── POST /api/bugs — Create a bug (Extension: API key auth) ──────
+  router.post('/', requireApiKey, fileFields, async (req, res) => {
     try {
       const bugJson = req.body.bug;
       if (!bugJson) {
@@ -132,7 +136,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   });
 
   // ─── PUT /api/bugs/:bugId — Update a bug ─────────────────────────
-  router.put('/:bugId', async (req, res) => {
+  router.put('/:bugId', requireAuth, async (req, res) => {
     try {
       const payload = req.body as UpdateBugPayload;
       const updateFields: Record<string, string> = {};
@@ -194,8 +198,8 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
     }
   });
 
-  // ─── DELETE /api/bugs/:bugId — Delete a bug + attachments ────────
-  router.delete('/:bugId', async (req, res) => {
+  // ─── DELETE /api/bugs/:bugId — Delete a bug + attachments ─────────
+  router.delete('/:bugId', requireAuth, async (req, res) => {
     try {
       const bug = await bugsCollection.findOne({ bugId: req.params.bugId });
       if (!bug) {

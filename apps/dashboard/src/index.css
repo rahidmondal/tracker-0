@@ -986,3 +986,126 @@ select.input {
 .back-link:hover {
   color: var(--color-text);
 }
+
+/* ─── API Keys Settings ─────────────────────────────────────── */
+
+.api-key-table-wrapper {
+  margin: 16px 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+.api-key-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.api-key-table th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-bottom: 1px solid var(--color-border);
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.api-key-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: 0.85rem;
+  vertical-align: middle;
+  color: var(--color-text);
+}
+
+.api-key-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.api-key-name {
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.api-key-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.badge-active {
+  background: var(--color-open-bg);
+  color: var(--color-open);
+}
+
+.badge-inactive {
+  background: var(--color-closed-bg);
+  color: var(--color-text-muted);
+}
+
+.btn-danger-ghost {
+  background: transparent;
+  color: var(--color-text-muted);
+  padding: 6px;
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: rgba(192, 57, 43, 0.1);
+  color: var(--color-danger);
+}
+
+.new-key-banner {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-warning);
+  border-left: 4px solid var(--color-warning);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.new-key-banner-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  color: var(--color-text);
+  margin-bottom: 6px;
+}
+
+.new-key-banner-hint {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin-bottom: 16px;
+}
+
+.new-key-copy-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.input-mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--color-accent);
+  background: var(--console-bg);
+  border-color: var(--color-border);
+}
+
+.generate-key-form {
+  margin-top: 8px;
+}
+
+.generate-key-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}

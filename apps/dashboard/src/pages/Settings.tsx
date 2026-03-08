@@ -1,5 +1,6 @@
 import { CheckCircle, KeyRound, Loader, XCircle } from 'lucide-react';
 import { useState } from 'react';
+import { ApiKeySettings } from '../components/ApiKeySettings';
 import { ApiError, fetchBugs } from '../lib/api';
 import { useAuthStore } from '../store/auth';
 
@@ -76,6 +77,8 @@ export function Settings() {
           </div>
         )}
       </div>
+
+      <ApiKeySettings />
     </>
   );
 }
