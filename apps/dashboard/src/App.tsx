@@ -11,34 +11,15 @@ import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Settings } from './pages/Settings';
 import { useAuthStore } from './store/auth';
-
-type Theme = 'light' | 'dark';
-
-const THEME_KEY = 'tracker0-theme';
-
-function getInitialTheme(): Theme {
-  const stored = localStorage.getItem(THEME_KEY);
-  if (stored === 'light' || stored === 'dark') return stored;
-  if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
-  return 'light';
-}
+import { useThemeStore } from './store/theme';
 
 function DashboardLayout() {
   const navigate = useNavigate();
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const theme = useThemeStore(state => state.theme);
+  const toggleTheme = useThemeStore(state => state.toggleTheme);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const clearAuth = useAuthStore(state => state.clearAuth);
   const user = useAuthStore(state => state.user);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem(THEME_KEY, theme);
-  }, [theme]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
-  }, []);
 
   const handleLogout = useCallback(() => {
     clearAuth();
@@ -159,8 +140,12 @@ function DashboardLayout() {
       )}
 
       {/* ── Main ───────────────────────────────────────────────── */}
-      <main className="flex-1 flex flex-col overflow-y-auto w-full pt-16 md:pt-0 bg-secondary/20">
-        <div className="flex-1 w-full p-4 md:p-8 max-w-7xl mx-auto">
+      <main className="flex-1 flex flex-col overflow-y-auto w-full pt-16 md:pt-0 relative">
+        {/* Background glow elements adopted from Landing */}
+        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-primary/10 blur-[100px] pointer-events-none z-0" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[100px] pointer-events-none z-0" />
+
+        <div className="flex-1 w-full p-4 md:p-8 max-w-7xl mx-auto z-10 relative">
           <Outlet />
         </div>
       </main>
@@ -169,10 +154,17 @@ function DashboardLayout() {
 }
 
 export const App = () => {
+  const theme = useThemeStore(state => state.theme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
   return (
     <Routes>
-      <Route path="/" element={<Landing />} />
       <Route element={<PublicRoute />}>
+        <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
       </Route>

@@ -1,18 +1,31 @@
-import { ArrowRight, Bug, Shield, Zap } from 'lucide-react';
+import { ArrowRight, Bug, Moon, Shield, Sun, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useThemeStore } from '../store/theme';
 
 export function Landing() {
+  const theme = useThemeStore(state => state.theme);
+  const toggleTheme = useThemeStore(state => state.toggleTheme);
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-8 bg-background relative overflow-hidden">
+      {/* Theme Toggle */}
+      <button
+        onClick={toggleTheme}
+        className="absolute top-6 right-6 p-2.5 rounded-full bg-secondary/50 border border-border text-foreground hover:bg-secondary transition-colors z-20 backdrop-blur-sm shadow-sm"
+        aria-label="Toggle theme"
+      >
+        {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
+      </button>
+
       {/* Background decoration */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-primary/20 blur-[100px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[100px] pointer-events-none" />
 
       {/* Hero */}
       <div className="text-center max-w-2xl mb-16 relative z-10 flex flex-col items-center">
-        <div className="inline-flex items-center gap-2 bg-secondary/50 border border-border rounded-full px-4 py-1.5 text-sm text-foreground/80 mb-8 backdrop-blur-sm">
+        <div className="inline-flex items-center gap-2 bg-secondary/50 border border-border rounded-full px-4 py-1.5 text-sm text-foreground/80 mb-8 backdrop-blur-sm mt-12 md:mt-0">
           <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
-          v1 · Developer Preview
+          v0.0.1 · Developer Preview
         </div>
 
         <div className="flex justify-center mb-6">
