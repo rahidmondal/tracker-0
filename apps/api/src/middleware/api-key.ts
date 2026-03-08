@@ -13,14 +13,6 @@ export interface ApiKeyDocument {
   created_at: Date;
 }
 
-declare global {
-  namespace Express {
-    interface Request {
-      reporterId?: string;
-    }
-  }
-}
-
 /**
  * Factory that returns an API key middleware bound to the active MongoDB instance.
  * Accepts the raw key from the `x-api-key` header only (never query strings —
