@@ -4,7 +4,7 @@ import express, { Request, Response } from 'express';
 import { GridFSBucket, MongoClient, ObjectId } from 'mongodb';
 import { pipeline } from 'node:stream/promises';
 import { initializeDatabase } from './lib/db-init.js';
-import { apiKeyMiddleware } from './middleware/api-key.js';
+import { createApiKeyMiddleware } from './middleware/api-key.js';
 import { authRouter } from './routes/auth.js';
 import { bugsRouter } from './routes/bugs.js';
 
@@ -36,6 +36,8 @@ async function startServer() {
     app.get('/', (_req: Request, res: Response) => {
       res.json({ status: 'online', database: 'connected' });
     });
+
+    const apiKeyMiddleware = createApiKeyMiddleware(db);
 
     app.use('/api/bugs', apiKeyMiddleware, bugsRouter(db, bucket));
     app.use('/api/auth', authRouter(db));
