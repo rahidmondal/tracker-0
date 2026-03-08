@@ -1,4 +1,4 @@
-import type { Bug, UpdateBugPayload } from '@tracker-0/shared';
+import type { ApiKey, Bug, UpdateBugPayload } from '@tracker-0/shared';
 import axios from 'axios';
 import { useAuthStore } from '../store/auth';
 
@@ -13,13 +13,10 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use(
   config => {
-    const state = useAuthStore.getState();
-    const token = state.token;
+    const token = useAuthStore.getState().token;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    const apiKey = state.user?.apiKey ?? 'tk0_dev_placeholder_key_12345';
-    config.headers['x-api-key'] = apiKey;
     return config;
   },
   (error: unknown) => Promise.reject(error instanceof Error ? error : new Error(String(error))),
@@ -79,10 +76,8 @@ export async function fetchAttachmentBlobUrl(id: string): Promise<string> {
     throw new ApiError(401, 'Not authenticated');
   }
 
-  const apiKey = state.user?.apiKey ?? 'tk0_dev_placeholder_key_12345';
-
   const res = await fetch(`${API_BASE}/attachments/${id}`, {
-    headers: { Authorization: `Bearer ${token}`, 'x-api-key': apiKey },
+    headers: { Authorization: `Bearer ${token}` },
   });
 
   if (!res.ok) {
@@ -91,4 +86,24 @@ export async function fetchAttachmentBlobUrl(id: string): Promise<string> {
 
   const blob = await res.blob();
   return URL.createObjectURL(blob);
+}
+
+// ─── API Key Management ────────────────────────────────────────────
+
+export async function fetchApiKeys(): Promise<ApiKey[]> {
+  const { data } = await apiClient.get<ApiKey[]>('/settings/keys');
+  return data;
+}
+
+export interface GenerateApiKeyResponse extends ApiKey {
+  rawKey: string;
+}
+
+export async function generateApiKey(name: string): Promise<GenerateApiKeyResponse> {
+  const { data } = await apiClient.post<GenerateApiKeyResponse>('/settings/keys/generate', { name });
+  return data;
+}
+
+export async function revokeApiKey(id: string): Promise<void> {
+  await apiClient.delete(`/settings/keys/${id}`);
 }

@@ -48,7 +48,6 @@ export function Login() {
         email: user.email,
         name: user.name,
         role: user.role,
-        apiKey: 'tk0_dev_placeholder_key_12345',
         createdAt: new Date().toISOString(),
       });
 

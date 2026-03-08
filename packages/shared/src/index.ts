@@ -38,8 +38,16 @@ export interface User<T = any> {
   email: string;
   name: string;
   role: 'admin' | 'developer' | 'tester';
-  apiKey: string;
   createdAt: string;
+}
+
+export interface ApiKey<T = any> {
+  _id: T;
+  name: string;
+  scopes: string[];
+  is_active: boolean;
+  last_used?: string;
+  created_at: string;
 }
 
 export interface UpdateBugPayload {

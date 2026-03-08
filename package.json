@@ -5,7 +5,8 @@
   "scripts": {
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "dev": "pnpm --filter @tracker-0/api --filter @tracker-0/dashboard run --parallel dev"
+    "dev": "pnpm --filter @tracker-0/api --filter @tracker-0/dashboard run --parallel dev",
+    "lint": "pnpm --filter @tracker-0/api --filter @tracker-0/dashboard run --parallel lint"
   },
   "keywords": [],
   "author": "",

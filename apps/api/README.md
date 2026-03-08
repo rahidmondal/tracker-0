@@ -7,7 +7,6 @@ The core backend service for Tracker-0, built using **Express 5 (Node.js)** and 
 - **Multipart FormData Parsing**: Utilizes `multer` to handle incoming JSON payloads alongside binary files (screenshots and screen recordings) in a single request.
 - **GridFS Attachment Storage**: Directly streams binary media (PNG, WebM) into MongoDB using `GridFSBucket`. This allows the database to easily handle files exceeding the standard 16MB BSON document limit natively.
 - **Auto-Incrementing Bug IDs**: Leverages a robust `counters` collection and atomic `findOneAndUpdate` operations to generate human-readable, sequentially incremented identifiers (e.g., `TRK-1`, `TRK-2`).
-- **Placeholder Authentication**: Features an API Key verification middleware that verifies incoming reports against a secure `.env` key, seamlessly bridging the extension to the backend logic.
 
 ## ⚙️ Architecture & Routes
 
@@ -34,7 +33,6 @@ You need a valid MongoDB connection string. Add this to your `.env` file at `app
 PORT=3001
 MONGODB_URI=mongodb+srv://...
 DB_NAME=tracker-0-db-1
-PLACEHOLDER_API_KEY=tk0_dev_placeholder_key_12345
 ```
 
 ### Development

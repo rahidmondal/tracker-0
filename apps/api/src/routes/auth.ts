@@ -22,7 +22,9 @@ export function authRouter(db: Db): Router {
         return;
       }
 
-      const { email, password, name } = parseResult.data;
+      const email = parseResult.data.email;
+      const password = parseResult.data.password;
+      const name = parseResult.data.name;
 
       // 2. Check if user exists
       const existingUser = await users.findOne({ email });
@@ -74,7 +76,8 @@ export function authRouter(db: Db): Router {
         return;
       }
 
-      const { email, password } = parseResult.data;
+      const email = parseResult.data.email;
+      const password = parseResult.data.password;
 
       // 2. Fetch User
       const user = await users.findOne({ email });
@@ -105,9 +108,9 @@ export function authRouter(db: Db): Router {
         token,
         user: {
           _id: user._id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
+          email: user.email as string,
+          name: user.name as string,
+          role: user.role as string,
         },
       });
       return;
@@ -122,10 +125,10 @@ export function authRouter(db: Db): Router {
     res.status(200).json({
       message: 'Authenticated',
       user: {
-        _id: req.user!._id,
-        email: req.user!.email,
-        name: req.user!.name,
-        role: req.user!.role,
+        _id: req.user?._id,
+        email: req.user?.email,
+        name: req.user?.name,
+        role: req.user?.role,
       },
     });
   });

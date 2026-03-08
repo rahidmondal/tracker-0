@@ -4,7 +4,8 @@ import express, { Request, Response } from 'express';
 import { GridFSBucket, MongoClient, ObjectId } from 'mongodb';
 import { pipeline } from 'node:stream/promises';
 import { initializeDatabase } from './lib/db-init.js';
-import { apiKeyMiddleware } from './middleware/api-key.js';
+import { createAuthMiddleware } from './middleware/auth.middleware.js';
+import { apiKeysRouter } from './routes/api-keys.js';
 import { authRouter } from './routes/auth.js';
 import { bugsRouter } from './routes/bugs.js';
 
@@ -37,11 +38,14 @@ async function startServer() {
       res.json({ status: 'online', database: 'connected' });
     });
 
-    app.use('/api/bugs', apiKeyMiddleware, bugsRouter(db, bucket));
+    const requireAuth = createAuthMiddleware(db);
+
+    app.use('/api/bugs', bugsRouter(db, bucket));
     app.use('/api/auth', authRouter(db));
+    app.use('/api/settings/keys', apiKeysRouter(db));
 
     // ─── GET /api/attachments/:id — Serve GridFS files ────────────
-    app.get('/api/attachments/:id', apiKeyMiddleware, async (req: Request, res: Response) => {
+    app.get('/api/attachments/:id', requireAuth, async (req: Request, res: Response) => {
       try {
         const rawId = req.params.id as string;
         if (!ObjectId.isValid(rawId)) {

@@ -38,6 +38,10 @@ export async function initializeDatabase(db: Db) {
   await safeCreateIndex(bugs, { reporterId: 1 }, {});
   await safeCreateIndex(bugs, { status: 1 }, {});
 
+  const apiKeys = db.collection('api_keys');
+  await safeCreateIndex(apiKeys, { key_hash: 1 }, { unique: true });
+  await safeCreateIndex(apiKeys, { user_id: 1 }, {});
+
   const counters = db.collection<Counter>('counters');
   const existingCounter = await counters.findOne({ _id: 'bugId' });
   if (!existingCounter) {
