@@ -13,14 +13,15 @@ function formatDate(iso: string): string {
 function StatusBadge({ status }: { status: string }) {
   let styles = 'bg-secondary text-foreground border-border';
   if (status === 'open') styles = 'bg-red-500/10 text-red-600 border-red-500/20';
-  if (status === 'in_progress') styles = 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20';
+  if (status === 'in_progress' || status === 'in-progress')
+    styles = 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20';
   if (status === 'resolved') styles = 'bg-green-500/10 text-green-600 border-green-500/20';
 
   return (
     <span
       className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border uppercase tracking-wider ${styles}`}
     >
-      {status.replace('_', ' ')}
+      {status.replace(/[_-]/g, ' ')}
     </span>
   );
 }
@@ -144,7 +145,7 @@ export function BugList() {
                     <td className="px-6 py-4">
                       <StatusBadge status={bug.status} />
                     </td>
-                    <td className="px-6 py-4 text-muted-foreground">{String(bug.reporterId)}</td>
+                    <td className="px-6 py-4 text-muted-foreground">{bug.reporterName ?? String(bug.reporterId)}</td>
                     <td className="px-6 py-4 text-muted-foreground text-right">{formatDate(bug.createdAt)}</td>
                   </tr>
                 ))}

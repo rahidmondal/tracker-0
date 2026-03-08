@@ -30,11 +30,47 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   const requireAuth = createAuthMiddleware(db);
   const requireApiKey = createApiKeyMiddleware(db);
 
+  const getReporterPipeline = (match?: object) => {
+    const pipeline: any[] = [];
+    if (match) pipeline.push({ $match: match });
+    pipeline.push(
+      { $sort: { createdAt: -1 } },
+      {
+        $addFields: {
+          reporterObjectId: {
+            $cond: {
+              if: {
+                $and: [{ $ne: ['$reporterId', 'unknown'] }, { $eq: [{ $strLenCP: '$reporterId' }, 24] }],
+              },
+              then: { $toObjectId: '$reporterId' },
+              else: null,
+            },
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'reporterObjectId',
+          foreignField: '_id',
+          as: 'reporter',
+        },
+      },
+      { $unwind: { path: '$reporter', preserveNullAndEmptyArrays: true } },
+      {
+        $addFields: {
+          reporterName: { $ifNull: ['$reporter.name', '$reporterId'] },
+        },
+      },
+      { $project: { reporter: 0, reporterObjectId: 0 } },
+    );
+    return pipeline;
+  };
+
   // ─── GET /api/bugs — List all bugs ────────────────────────────────
   router.get('/', requireAuth, async (_req, res) => {
     try {
-      const bugs = await bugsCollection.find({}).sort({ createdAt: -1 }).toArray();
-
+      const bugs = await bugsCollection.aggregate(getReporterPipeline()).toArray();
       res.json(bugs);
     } catch (error) {
       console.error('[bugs]: Failed to fetch bugs', error);
@@ -45,12 +81,13 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   // ─── GET /api/bugs/:bugId — Get single bug ───────────────────────
   router.get('/:bugId', requireAuth, async (req, res) => {
     try {
-      const bug = await bugsCollection.findOne({ bugId: req.params.bugId });
-      if (!bug) {
+      const bugArray = await bugsCollection.aggregate(getReporterPipeline({ bugId: req.params.bugId })).toArray();
+
+      if (bugArray.length === 0) {
         res.status(404).json({ error: 'Bug not found' });
         return;
       }
-      res.json(bug);
+      res.json(bugArray[0]);
     } catch (error) {
       console.error('[bugs]: Failed to fetch bug', error);
       res.status(500).json({ error: 'Internal server error' });
@@ -190,8 +227,11 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
         return;
       }
 
+      // Fetch the updated bug with reporter name
+      const bugArray = await bugsCollection.aggregate(getReporterPipeline({ bugId: req.params.bugId })).toArray();
+
       console.info(`[bugs]: Updated bug ${String(req.params.bugId)}`);
-      res.json(result);
+      res.json(bugArray[0]);
     } catch (error) {
       console.error('[bugs]: Failed to update bug', error);
       res.status(500).json({ error: 'Internal server error' });

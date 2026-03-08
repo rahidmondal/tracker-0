@@ -331,7 +331,7 @@ export function BugDetail() {
               <span
                 className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border uppercase tracking-wider ${statusBadgeStyles(bug.status)}`}
               >
-                {bug.status.replace('-', ' ')}
+                {bug.status.replace(/[_-]/g, ' ')}
               </span>
             </div>
           </div>
@@ -582,6 +582,9 @@ export function BugDetail() {
                     Reported
                   </span>
                   <p className="text-xs text-foreground font-medium flex flex-col gap-0.5">
+                    <span className="text-muted-foreground font-normal">
+                      {bug.reporterName || String(bug.reporterId)}
+                    </span>
                     <span>
                       {new Date(bug.createdAt).toLocaleDateString('en-US', {
                         month: 'short',
