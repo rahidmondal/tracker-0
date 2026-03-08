@@ -22,18 +22,19 @@ export function Home() {
       .then(bugs => {
         const counts = bugs.reduce(
           (acc, bug) => {
-            acc[bug.status] = (acc[bug.status] || 0) + 1;
+            const status = bug.status.replace('_', '-');
+            acc[status] = (acc[status] || 0) + 1;
             return acc;
           },
-          { open: 0, 'in-progress': 0, resolved: 0, closed: 0 } as Record<string, number>,
+          {} as Record<string, number>,
         );
 
         setStats({
           total: bugs.length,
-          open: counts.open,
-          inProgress: counts['in-progress'],
-          resolved: counts.resolved,
-          closed: counts.closed,
+          open: counts.open || 0,
+          inProgress: counts['in-progress'] || 0,
+          resolved: counts.resolved || 0,
+          closed: counts.closed || 0,
         });
 
         // Get 5 most recent bugs
@@ -235,14 +236,14 @@ export function Home() {
               {recentBugs.map(bug => (
                 <Link
                   key={bug.bugId}
-                  to={`/bugs/${String(bug._id)}`}
+                  to={`/bugs/${bug.bugId}`}
                   className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary/50 transition-colors border border-transparent hover:border-border group"
                 >
                   <div
                     className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-bold ${
                       bug.status === 'open'
                         ? 'bg-yellow-500/10 text-yellow-600'
-                        : bug.status === 'in-progress'
+                        : (bug.status as string) === 'in-progress' || (bug.status as string) === 'in_progress'
                           ? 'bg-blue-500/10 text-blue-600'
                           : bug.status === 'resolved'
                             ? 'bg-green-500/10 text-green-600'
@@ -255,9 +256,11 @@ export function Home() {
                     <span className="text-sm font-semibold truncate group-hover:text-primary transition-colors">
                       {bug.title}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">
-                      {DateTime.fromISO(bug.createdAt).toRelative()}
-                    </span>
+                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <span className="font-medium text-foreground/70">{bug.reporterName || 'Unknown'}</span>
+                      <span>•</span>
+                      <span>{DateTime.fromISO(bug.createdAt).toRelative()}</span>
+                    </div>
                   </div>
                 </Link>
               ))}

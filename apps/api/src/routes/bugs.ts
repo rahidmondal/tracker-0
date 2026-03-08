@@ -40,7 +40,21 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
           reporterObjectId: {
             $cond: {
               if: {
-                $and: [{ $ne: ['$reporterId', 'unknown'] }, { $eq: [{ $strLenCP: '$reporterId' }, 24] }],
+                $and: [
+                  { $ne: ['$reporterId', 'unknown'] },
+                  { $ne: ['$reporterId', null] },
+                  {
+                    $or: [
+                      { $eq: [{ $type: '$reporterId' }, 'objectId'] },
+                      {
+                        $and: [
+                          { $eq: [{ $type: '$reporterId' }, 'string'] },
+                          { $eq: [{ $strLenCP: '$reporterId' }, 24] },
+                        ],
+                      },
+                    ],
+                  },
+                ],
               },
               then: { $toObjectId: '$reporterId' },
               else: null,
@@ -59,7 +73,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
       { $unwind: { path: '$reporter', preserveNullAndEmptyArrays: true } },
       {
         $addFields: {
-          reporterName: { $ifNull: ['$reporter.name', '$reporterId'] },
+          reporterName: { $toString: { $ifNull: ['$reporter.name', '$reporterId'] } },
         },
       },
       { $project: { reporter: 0, reporterObjectId: 0 } },
