@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { userRegistrationSchema, z } from '@tracker-0/shared';
 import axios from 'axios';
-import { AlertCircle, LogIn, UserPlus } from 'lucide-react';
+import { AlertCircle, ArrowLeft, LogIn, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
@@ -38,75 +38,100 @@ export function Register() {
   };
 
   return (
-    <div
-      className="auth-wrapper"
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '20px' }}
-    >
-      <div className="card" style={{ width: '100%', maxWidth: '400px', display: 'flex', flexDirection: 'column' }}>
-        <div
-          className="card-header"
-          style={{ justifyContent: 'center', borderBottom: 'none', paddingBottom: 0, marginBottom: 20 }}
-        >
-          <div style={{ textAlign: 'center' }}>
-            <h2 style={{ fontSize: '1.5rem', color: 'var(--color-text)', marginBottom: '4px' }}>Create Account</h2>
-            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>Sign up to start tracking bugs</p>
+    <div className="flex items-center justify-center min-h-screen p-4 bg-background relative">
+      <Link
+        to="/"
+        className="absolute top-8 left-8 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <ArrowLeft size={16} /> Back to Home
+      </Link>
+      <div className="w-full max-w-md bg-card border border-border shadow-lg rounded-xl overflow-hidden">
+        <div className="p-8 pb-6 text-center">
+          <div className="flex justify-center mb-4">
+            <img src="/icon.png" alt="Tracker-0" className="w-12 h-12 rounded-lg" />
           </div>
+          <h2 className="text-2xl font-bold text-foreground mb-1">Create Account</h2>
+          <p className="text-sm text-muted-foreground">Sign up to start tracking bugs</p>
         </div>
 
-        {error && (
-          <div className="error-banner" style={{ marginBottom: 20 }}>
-            <AlertCircle size={16} />
-            {error}
-          </div>
-        )}
+        <div className="px-8 pb-8">
+          {error && (
+            <div className="flex items-center gap-2 p-3 mb-6 rounded-md bg-destructive/10 text-destructive border border-destructive/20 text-sm">
+              <AlertCircle size={16} className="shrink-0" />
+              {error}
+            </div>
+          )}
 
-        <form
-          onSubmit={e => {
-            void handleSubmit(onSubmit)(e);
-          }}
-        >
-          <div className="form-group">
-            <label htmlFor="name">Full Name</label>
-            <input id="name" type="text" className="input" placeholder="John Doe" {...register('name')} />
-            {errors.name && (
-              <p style={{ color: 'var(--color-danger)', fontSize: '0.75rem', marginTop: 4 }}>{errors.name.message}</p>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="email">Email</label>
-            <input id="email" type="email" className="input" placeholder="name@example.com" {...register('email')} />
-            {errors.email && (
-              <p style={{ color: 'var(--color-danger)', fontSize: '0.75rem', marginTop: 4 }}>{errors.email.message}</p>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="password">Password</label>
-            <input id="password" type="password" className="input" placeholder="••••••••" {...register('password')} />
-            {errors.password && (
-              <p style={{ color: 'var(--color-danger)', fontSize: '0.75rem', marginTop: 4 }}>
-                {errors.password.message}
-              </p>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={isSubmitting}
-            style={{ width: '100%', justifyContent: 'center', marginTop: 10 }}
+          <form
+            onSubmit={e => {
+              void handleSubmit(onSubmit)(e);
+            }}
+            className="space-y-4"
           >
-            <UserPlus size={16} />
-            {isSubmitting ? 'Creating account...' : 'Sign Up'}
-          </button>
-        </form>
+            <div className="space-y-1.5">
+              <label htmlFor="name" className="text-sm font-medium text-foreground">
+                Full Name
+              </label>
+              <input
+                id="name"
+                type="text"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                placeholder="John Doe"
+                {...register('name')}
+              />
+              {errors.name && <p className="text-destructive text-xs mt-1">{errors.name.message}</p>}
+            </div>
 
-        <div style={{ marginTop: 24, textAlign: 'center', fontSize: '0.85rem' }}>
-          <span style={{ color: 'var(--color-text-dim)' }}>Already have an account? </span>
-          <Link to="/login" style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            Log in <LogIn size={12} />
-          </Link>
+            <div className="space-y-1.5">
+              <label htmlFor="email" className="text-sm font-medium text-foreground">
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                placeholder="name@example.com"
+                {...register('email')}
+              />
+              {errors.email && <p className="text-destructive text-xs mt-1">{errors.email.message}</p>}
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="password" className="text-sm font-medium text-foreground">
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                placeholder="••••••••"
+                {...register('password')}
+              />
+              {errors.password && <p className="text-destructive text-xs mt-1">{errors.password.message}</p>}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 w-full mt-2"
+            >
+              {isSubmitting ? (
+                'Creating account...'
+              ) : (
+                <>
+                  <UserPlus size={16} className="mr-2" />
+                  Sign Up
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="mt-6 text-center text-sm">
+            <span className="text-muted-foreground">Already have an account? </span>
+            <Link to="/login" className="font-semibold text-primary hover:underline inline-flex items-center gap-1">
+              Log in <LogIn size={14} />
+            </Link>
+          </div>
         </div>
       </div>
     </div>

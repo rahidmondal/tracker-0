@@ -1,5 +1,5 @@
 import type { ApiKey } from '@tracker-0/shared';
-import { CheckCircle, Copy, KeyRound, Loader, Plus, Trash2, XCircle } from 'lucide-react';
+import { CheckCircle, Copy, KeyRound, Loader2, Plus, Trash2, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, fetchApiKeys, generateApiKey, revokeApiKey } from '../lib/api';
 
@@ -14,46 +14,59 @@ interface KeyListProps {
 function KeyList({ keys, revoking, onRevoke }: KeyListProps) {
   if (keys.length === 0) {
     return (
-      <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem', padding: '12px 0' }}>
-        No API keys yet. Generate one below to connect the extension.
-      </p>
+      <div className="flex items-center justify-center p-8 border border-dashed border-border rounded-lg bg-secondary/20">
+        <p className="text-sm text-muted-foreground text-center">
+          No API keys yet. Generate one below to connect the extension.
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="api-key-table-wrapper">
-      <table className="api-key-table">
-        <thead>
+    <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+      <table className="w-full text-sm text-left">
+        <thead className="bg-secondary/50 text-muted-foreground uppercase text-[10px] font-semibold tracking-wider">
           <tr>
-            <th>Name</th>
-            <th>Created</th>
-            <th>Last Used</th>
-            <th>Status</th>
-            <th></th>
+            <th className="px-4 py-3 border-b border-border font-medium">Name</th>
+            <th className="px-4 py-3 border-b border-border font-medium">Created</th>
+            <th className="px-4 py-3 border-b border-border font-medium">Last Used</th>
+            <th className="px-4 py-3 border-b border-border font-medium">Status</th>
+            <th className="px-4 py-3 border-b border-border font-medium text-right pr-4"></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-border">
           {keys.map(key => (
-            <tr key={String(key._id)}>
-              <td className="api-key-name">{key.name}</td>
-              <td>{new Date(key.created_at).toLocaleDateString()}</td>
-              <td>{key.last_used ? new Date(key.last_used).toLocaleDateString() : '—'}</td>
-              <td>
-                <span className={`api-key-badge ${key.is_active ? 'badge-active' : 'badge-inactive'}`}>
+            <tr key={String(key._id)} className="hover:bg-secondary/30 transition-colors">
+              <td className="px-4 py-3 font-medium text-foreground">{key.name}</td>
+              <td className="px-4 py-3 text-muted-foreground tabular-nums">
+                {new Date(key.created_at).toLocaleDateString()}
+              </td>
+              <td className="px-4 py-3 text-muted-foreground tabular-nums">
+                {key.last_used ? new Date(key.last_used).toLocaleDateString() : '—'}
+              </td>
+              <td className="px-4 py-3">
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border uppercase tracking-widest ${
+                    key.is_active
+                      ? 'bg-green-500/10 text-green-600 border-green-500/20'
+                      : 'bg-secondary text-muted-foreground border-border'
+                  }`}
+                >
                   {key.is_active ? 'Active' : 'Inactive'}
                 </span>
               </td>
-              <td>
+              <td className="px-4 py-3 text-right">
                 <button
                   id={`revoke-key-${String(key._id)}`}
-                  className="btn btn-danger-ghost btn-sm"
+                  className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 hover:bg-destructive/10 text-destructive hover:text-destructive h-8 w-8"
                   onClick={() => {
                     onRevoke(String(key._id));
                   }}
                   disabled={revoking === String(key._id)}
                   title="Revoke key"
                 >
-                  {revoking === String(key._id) ? <Loader size={14} className="spinner" /> : <Trash2 size={14} />}
+                  {revoking === String(key._id) ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                  <span className="sr-only">Revoke key</span>
                 </button>
               </td>
             </tr>
@@ -90,22 +103,43 @@ function NewKeyBanner({ rawKey, onDismiss }: NewKeyBannerProps) {
   }, [rawKey]);
 
   return (
-    <div className="new-key-banner">
-      <div className="new-key-banner-header">
-        <XCircle size={16} style={{ color: 'var(--color-warning)' }} />
-        <strong>Save this key — it will not be shown again.</strong>
+    <div className="mb-6 rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-5 shadow-sm">
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between mb-4">
+        <div className="flex items-start gap-3 text-yellow-800 dark:text-yellow-500">
+          <XCircle size={18} className="mt-0.5 shrink-0" />
+          <div>
+            <h4 className="font-semibold text-sm">Save this key — it will not be shown again.</h4>
+            <p className="text-xs opacity-80 mt-1">
+              Copy the key below and store it securely. Once you close this notice, it is gone forever.
+            </p>
+          </div>
+        </div>
       </div>
-      <p className="new-key-banner-hint">
-        Copy the key below and store it securely. Once you close this notice, it is gone forever.
-      </p>
-      <div className="new-key-copy-row">
-        <input ref={inputRef} id="new-api-key-value" type="text" className="input input-mono" value={rawKey} readOnly />
-        <button id="copy-api-key-btn" className="btn btn-primary btn-sm" onClick={handleCopy}>
-          {copied ? <CheckCircle size={14} /> : <Copy size={14} />}
-          {copied ? 'Copied!' : 'Copy'}
+
+      <div className="flex flex-col sm:flex-row gap-2 mt-4 max-w-lg">
+        <input
+          ref={inputRef}
+          id="new-api-key-value"
+          type="text"
+          className="flex h-10 w-full rounded-md border border-yellow-500/30 bg-background/50 px-3 py-2 text-sm font-mono text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500"
+          value={rawKey}
+          readOnly
+        />
+        <button
+          id="copy-api-key-btn"
+          className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-yellow-500 hover:bg-yellow-600 text-white shadow-sm h-10 px-4 py-2 shrink-0 w-full sm:w-auto mt-2 sm:mt-0"
+          onClick={handleCopy}
+        >
+          {copied ? <CheckCircle size={16} className="mr-2" /> : <Copy size={16} className="mr-2" />}
+          {copied ? 'Copied!' : 'Copy Key'}
         </button>
       </div>
-      <button id="dismiss-key-banner-btn" className="btn btn-ghost btn-sm" style={{ marginTop: 8 }} onClick={onDismiss}>
+
+      <button
+        id="dismiss-key-banner-btn"
+        className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-yellow-500/20 text-yellow-800 dark:text-yellow-500 h-8 px-3 py-1 mt-4"
+        onClick={onDismiss}
+      >
         I&apos;ve saved it, dismiss
       </button>
     </div>
@@ -147,12 +181,12 @@ function GenerateForm({ onGenerated }: GenerateFormProps) {
   );
 
   return (
-    <form className="generate-key-form" onSubmit={handleSubmit}>
-      <div className="generate-key-row">
+    <form className="mt-2 space-y-3" onSubmit={handleSubmit}>
+      <div className="flex flex-col sm:flex-row gap-3">
         <input
           id="new-key-name-input"
           type="text"
-          className="input"
+          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 max-w-sm"
           placeholder='e.g. "Home PC" or "Work Browser"'
           value={name}
           onChange={e => {
@@ -164,22 +198,22 @@ function GenerateForm({ onGenerated }: GenerateFormProps) {
         <button
           id="generate-key-btn"
           type="submit"
-          className="btn btn-primary btn-sm"
+          className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 shadow-sm shrink-0"
           disabled={status === 'loading' || !name.trim()}
         >
           {status === 'loading' ? (
             <>
-              <Loader size={14} className="spinner" /> Generating…
+              <Loader2 size={16} className="mr-2 animate-spin" /> Generating…
             </>
           ) : (
             <>
-              <Plus size={14} /> Generate Key
+              <Plus size={16} className="mr-2" /> Generate Key
             </>
           )}
         </button>
       </div>
       {status === 'error' && (
-        <div className="connection-status connection-error" style={{ marginTop: 8 }}>
+        <div className="flex items-center gap-2 p-3 text-sm rounded-md bg-destructive/10 text-destructive border border-destructive/20 w-fit">
           <XCircle size={14} />
           {errorMsg}
         </div>
@@ -197,12 +231,18 @@ export function ApiKeySettings() {
   const [newRawKey, setNewRawKey] = useState<string | null>(null);
 
   useEffect(() => {
+    let isMounted = true;
     fetchApiKeys()
-      .then(setKeys)
+      .then(fetchedKeys => {
+        if (isMounted) setKeys(fetchedKeys);
+      })
       .catch(console.error)
       .finally(() => {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const handleGenerated = useCallback((rawKey: string, keyMeta: ApiKey) => {
@@ -225,46 +265,42 @@ export function ApiKeySettings() {
   }, []);
 
   return (
-    <div className="card settings-card" style={{ marginTop: 24 }}>
-      <div className="card-header">
-        <h3>API Keys</h3>
-        <KeyRound size={16} style={{ color: 'var(--color-text-dim)' }} />
+    <div className="rounded-xl border border-border bg-card text-card-foreground shadow-sm overflow-hidden mt-8">
+      <div className="flex flex-col space-y-1.5 p-6 pb-4 border-b border-border bg-secondary/20">
+        <h3 className="text-lg font-semibold leading-none tracking-tight flex items-center gap-2 justify-between w-full">
+          API Keys
+          <KeyRound size={18} className="text-muted-foreground" />
+        </h3>
       </div>
 
-      <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginBottom: 16 }}>
-        Generate API keys to authenticate the Chrome Extension. Each key has the <code>bug:create</code> scope only.
-      </p>
+      <div className="p-6">
+        <p className="text-sm text-muted-foreground mb-6">
+          Generate API keys to authenticate the Tracker-0 Extension. Each key has the{' '}
+          <code className="bg-secondary/50 px-1 py-0.5 rounded text-xs text-foreground font-mono">bug:create</code>{' '}
+          scope only.
+        </p>
 
-      {newRawKey && (
-        <NewKeyBanner
-          rawKey={newRawKey}
-          onDismiss={() => {
-            setNewRawKey(null);
-          }}
-        />
-      )}
+        {newRawKey && (
+          <NewKeyBanner
+            rawKey={newRawKey}
+            onDismiss={() => {
+              setNewRawKey(null);
+            }}
+          />
+        )}
 
-      {loading ? (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--color-text-muted)' }}>
-          <Loader size={14} className="spinner" /> Loading keys…
+        {loading ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground py-4">
+            <Loader2 size={16} className="animate-spin" /> Loading keys…
+          </div>
+        ) : (
+          <KeyList keys={keys} revoking={revoking} onRevoke={handleRevoke} />
+        )}
+
+        <div className="mt-8 pt-6 border-t border-border">
+          <label className="text-sm font-semibold text-foreground mb-2 block">Create a New Key</label>
+          <GenerateForm onGenerated={handleGenerated} />
         </div>
-      ) : (
-        <KeyList keys={keys} revoking={revoking} onRevoke={handleRevoke} />
-      )}
-
-      <div style={{ marginTop: 20 }}>
-        <label
-          style={{
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            color: 'var(--color-text-dim)',
-            marginBottom: 6,
-            display: 'block',
-          }}
-        >
-          New Key Name
-        </label>
-        <GenerateForm onGenerated={handleGenerated} />
       </div>
     </div>
   );

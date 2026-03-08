@@ -1,5 +1,5 @@
 import type { Bug } from '@tracker-0/shared';
-import { AlertCircle, Bug as BugIcon, Inbox } from 'lucide-react';
+import { AlertCircle, Bug as BugIcon, Inbox, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, fetchBugs } from '../lib/api';
@@ -10,8 +10,19 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function statusClass(status: string): string {
-  return `badge badge-${status}`;
+function StatusBadge({ status }: { status: string }) {
+  let styles = 'bg-secondary text-foreground border-border';
+  if (status === 'open') styles = 'bg-red-500/10 text-red-600 border-red-500/20';
+  if (status === 'in_progress') styles = 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20';
+  if (status === 'resolved') styles = 'bg-green-500/10 text-green-600 border-green-500/20';
+
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border uppercase tracking-wider ${styles}`}
+    >
+      {status.replace('_', ' ')}
+    </span>
+  );
 }
 
 export function BugList() {
@@ -22,25 +33,31 @@ export function BugList() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    let isMounted = true;
     if (!token) {
       setTimeout(() => {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }, 0);
-      return;
+      return () => undefined;
     }
     fetchBugs()
-      .then(setBugs)
+      .then(data => {
+        if (isMounted) setBugs(data);
+      })
       .catch((err: unknown) => {
-        setError(err instanceof ApiError ? err.message : 'Failed to load bugs');
+        if (isMounted) setError(err instanceof ApiError ? err.message : 'Failed to load bugs');
       })
       .finally(() => {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       });
+    return () => {
+      isMounted = false;
+    };
   }, [token]);
 
   if (!token) {
     return (
-      <div className="error-banner">
+      <div className="flex items-center gap-2 p-4 bg-destructive/10 text-destructive border border-destructive/20 rounded-lg text-sm mb-6">
         <AlertCircle size={16} />
         You are not authenticated. Please log in.
       </div>
@@ -49,86 +66,93 @@ export function BugList() {
 
   if (loading) {
     return (
-      <div className="loading-container">
-        <div className="spinner" />
-        Loading bugs…
+      <div className="flex flex-col items-center justify-center p-12 text-muted-foreground gap-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <span className="text-sm font-medium">Loading bugs…</span>
       </div>
     );
   }
 
   return (
-    <>
-      <div className="page-header">
-        <div className="page-header-row">
-          <div>
-            <h2>Bug Reports</h2>
-            <p>
-              {bugs.length} report{bugs.length === 1 ? '' : 's'} captured
-            </p>
-          </div>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border text-left">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">Bug Reports</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            {bugs.length} report{bugs.length === 1 ? '' : 's'} captured
+          </p>
         </div>
       </div>
 
       {error && (
-        <div className="error-banner">
+        <div className="flex items-center gap-2 p-4 bg-destructive/10 text-destructive border border-destructive/20 rounded-lg text-sm">
           <AlertCircle size={16} />
           {error}
         </div>
       )}
 
       {!error && bugs.length === 0 && (
-        <div className="empty-state">
-          <Inbox size={48} />
-          <h3>No bugs captured yet</h3>
-          <p>Use the Tracker-0 browser extension to report your first bug.</p>
+        <div className="flex flex-col items-center justify-center py-20 px-4 text-center border-2 border-dashed border-border rounded-xl bg-secondary/30">
+          <div className="w-16 h-16 bg-secondary flex items-center justify-center rounded-full mb-4 text-muted-foreground border border-border">
+            <Inbox size={32} />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground mb-1">No bugs captured yet</h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Use the Tracker-0 browser extension to report your first bug.
+          </p>
         </div>
       )}
 
       {bugs.length > 0 && (
-        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-          <table className="bug-table" id="bugs-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Title</th>
-                <th>Status</th>
-                <th>Reporter</th>
-                <th>Reported</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bugs.map(bug => (
-                <tr
-                  key={bug.bugId}
-                  id={`bug-row-${bug.bugId}`}
-                  role="link"
-                  tabIndex={0}
-                  aria-label={`View bug ${bug.bugId}: ${bug.title}`}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => navigate(`/bugs/${bug.bugId}`)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      void navigate(`/bugs/${bug.bugId}`);
-                    }
-                  }}
-                >
-                  <td className="bug-id">{bug.bugId}</td>
-                  <td className="bug-title">
-                    <BugIcon size={14} style={{ marginRight: 6, verticalAlign: -2, opacity: 0.5 }} />
-                    {bug.title}
-                  </td>
-                  <td>
-                    <span className={statusClass(bug.status)}>{bug.status}</span>
-                  </td>
-                  <td className="bug-reporter">{String(bug.reporterId)}</td>
-                  <td className="bug-date">{formatDate(bug.createdAt)}</td>
+        <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left whitespace-nowrap" id="bugs-table">
+              <thead className="bg-secondary/50 text-muted-foreground uppercase text-xs font-semibold">
+                <tr>
+                  <th className="px-6 py-3 border-b border-border">ID</th>
+                  <th className="px-6 py-3 border-b border-border">Title</th>
+                  <th className="px-6 py-3 border-b border-border">Status</th>
+                  <th className="px-6 py-3 border-b border-border">Reporter</th>
+                  <th className="px-6 py-3 border-b border-border text-right">Reported</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {bugs.map(bug => (
+                  <tr
+                    key={bug.bugId}
+                    id={`bug-row-${bug.bugId}`}
+                    role="link"
+                    tabIndex={0}
+                    aria-label={`View bug ${bug.bugId}: ${bug.title}`}
+                    className="group hover:bg-secondary cursor-pointer transition-colors outline-none focus-visible:bg-secondary"
+                    onClick={() => navigate(`/bugs/${bug.bugId}`)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        void navigate(`/bugs/${bug.bugId}`);
+                      }
+                    }}
+                  >
+                    <td className="px-6 py-4 font-medium text-foreground">{bug.bugId}</td>
+                    <td className="px-6 py-4 text-foreground flex items-center min-w-[200px]">
+                      <BugIcon
+                        size={14}
+                        className="mr-2 text-muted-foreground opacity-50 group-hover:opacity-100 transition-opacity"
+                      />
+                      <span className="truncate max-w-[300px]">{bug.title}</span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <StatusBadge status={bug.status} />
+                    </td>
+                    <td className="px-6 py-4 text-muted-foreground">{String(bug.reporterId)}</td>
+                    <td className="px-6 py-4 text-muted-foreground text-right">{formatDate(bug.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
