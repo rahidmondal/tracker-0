@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Loader2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { ApiError, changePassword } from '../lib/api';
 import { useAuthStore } from '../store/auth';
@@ -13,6 +13,10 @@ export function ChangePassword() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [formState, setFormState] = useState<FormState>('idle');
   const [message, setMessage] = useState('');
+
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleSubmit = useCallback(
     (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -100,19 +104,29 @@ export function ChangePassword() {
             <label htmlFor="current-password" className="text-sm font-medium text-foreground">
               Current Password
             </label>
-            <input
-              id="current-password"
-              type="password"
-              autoComplete="current-password"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              placeholder="Enter your current password"
-              value={currentPassword}
-              onChange={e => {
-                setCurrentPassword(e.target.value);
-              }}
-              disabled={isLoading}
-              required
-            />
+            <div className="relative">
+              <input
+                id="current-password"
+                type={showCurrentPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pr-10"
+                placeholder="Enter your current password"
+                value={currentPassword}
+                onChange={e => {
+                  setCurrentPassword(e.target.value);
+                }}
+                disabled={isLoading}
+                required
+              />
+              <button
+                type="button"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => { setShowCurrentPassword(!showCurrentPassword); }}
+                aria-label={showCurrentPassword ? 'Hide password' : 'Show password'}
+              >
+                {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
 
           {/* New Password */}
@@ -120,19 +134,29 @@ export function ChangePassword() {
             <label htmlFor="new-password" className="text-sm font-medium text-foreground">
               New Password
             </label>
-            <input
-              id="new-password"
-              type="password"
-              autoComplete="new-password"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              placeholder="At least 10 characters"
-              value={newPassword}
-              onChange={e => {
-                setNewPassword(e.target.value);
-              }}
-              disabled={isLoading}
-              required
-            />
+            <div className="relative">
+              <input
+                id="new-password"
+                type={showNewPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pr-10"
+                placeholder="At least 10 characters"
+                value={newPassword}
+                onChange={e => {
+                  setNewPassword(e.target.value);
+                }}
+                disabled={isLoading}
+                required
+              />
+              <button
+                type="button"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => { setShowNewPassword(!showNewPassword); }}
+                aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+              >
+                {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
 
           {/* Confirm Password */}
@@ -140,19 +164,29 @@ export function ChangePassword() {
             <label htmlFor="confirm-password" className="text-sm font-medium text-foreground">
               Confirm New Password
             </label>
-            <input
-              id="confirm-password"
-              type="password"
-              autoComplete="new-password"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              placeholder="Repeat your new password"
-              value={confirmPassword}
-              onChange={e => {
-                setConfirmPassword(e.target.value);
-              }}
-              disabled={isLoading}
-              required
-            />
+            <div className="relative">
+              <input
+                id="confirm-password"
+                type={showConfirmPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pr-10"
+                placeholder="Repeat your new password"
+                value={confirmPassword}
+                onChange={e => {
+                  setConfirmPassword(e.target.value);
+                }}
+                disabled={isLoading}
+                required
+              />
+              <button
+                type="button"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => { setShowConfirmPassword(!showConfirmPassword); }}
+                aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+              >
+                {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
 
           <button

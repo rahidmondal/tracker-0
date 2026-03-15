@@ -62,7 +62,10 @@ export const userRegistrationSchema = z.object({
   password: z
     .string()
     .min(10, 'Password must be at least 10 characters')
-    .regex(/^[a-zA-Z0-9_!@#$%^&*()-]+$/, 'Password contains invalid characters'),
+    .regex(
+      /^[a-zA-Z0-9_!@#$%^&*()\-+=[\]{}|;':",./<>?~` ]+$/,
+      'Password can only contain letters, numbers, and common symbols: _!@#$%^&*()\-+=[\]{}|;:\'",./<>?~`',
+    ),
   name: z.string().min(2, 'Name must be at least 2 characters'),
 });
 
@@ -81,7 +84,10 @@ export const changePasswordSchema = z
     newPassword: z
       .string()
       .min(10, 'Password must be at least 10 characters')
-      .regex(/^[a-zA-Z0-9_!@#$%^&*()-]+$/, 'Password contains invalid characters'),
+      .regex(
+        /^[a-zA-Z0-9_!@#$%^&*()\-+=[\]{}|;':",./<>?~` ]+$/,
+        'Password can only contain letters, numbers, and common symbols: _!@#$%^&*()\-+=[\]{}|;:\'",./<>?~`',
+      ),
     confirmPassword: z.string().min(1, 'Please confirm your new password'),
   })
   .refine(data => data.newPassword === data.confirmPassword, {

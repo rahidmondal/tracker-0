@@ -239,7 +239,7 @@ export function BugDetail() {
     try {
       await deleteBug(bugId);
       addToast('success', `Deleted ${bugId}`);
-      deleteTimer.current = setTimeout(() => navigate('/bugs'), 500);
+      deleteTimer.current = setTimeout(() => { void navigate('/bugs'); }, 500);
     } catch (err) {
       addToast('error', err instanceof ApiError ? err.message : 'Failed to delete');
     }
@@ -583,7 +583,7 @@ export function BugDetail() {
                   </span>
                   <p className="text-xs text-foreground font-medium flex flex-col gap-0.5">
                     <span className="text-muted-foreground font-normal">
-                      {bug.reporterName || String(bug.reporterId)}
+                      {bug.reporterName ?? String(bug.reporterId)}
                     </span>
                     <span>
                       {new Date(bug.createdAt).toLocaleDateString('en-US', {

@@ -107,3 +107,14 @@ export async function generateApiKey(name: string): Promise<GenerateApiKeyRespon
 export async function revokeApiKey(id: string): Promise<void> {
   await apiClient.delete(`/settings/keys/${id}`);
 }
+
+// ─── Auth Mutations ────────────────────────────────────────────────
+
+export async function changePassword(payload: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<{ message: string }> {
+  const { data } = await apiClient.post<{ message: string }>('/auth/change-password', payload);
+  return data;
+}

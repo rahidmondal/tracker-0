@@ -20,21 +20,21 @@ export function Home() {
   useEffect(() => {
     fetchBugs()
       .then(bugs => {
-        const counts = bugs.reduce(
+        const counts = bugs.reduce<Record<string, number | undefined>>(
           (acc, bug) => {
             const status = bug.status.replace('_', '-');
-            acc[status] = (acc[status] || 0) + 1;
+            acc[status] = (acc[status] ?? 0) + 1;
             return acc;
           },
-          {} as Record<string, number>,
+          {},
         );
 
         setStats({
           total: bugs.length,
-          open: counts.open || 0,
-          inProgress: counts['in-progress'] || 0,
-          resolved: counts.resolved || 0,
-          closed: counts.closed || 0,
+          open: counts.open ?? 0,
+          inProgress: counts['in-progress'] ?? 0,
+          resolved: counts.resolved ?? 0,
+          closed: counts.closed ?? 0,
         });
 
         // Get 5 most recent bugs
@@ -154,7 +154,7 @@ export function Home() {
               <div className="h-6 w-full flex rounded-full overflow-hidden bg-secondary shadow-inner">
                 <motion.div
                   initial={{ width: 0 }}
-                  animate={{ width: `${getPercentage(stats.open)}%` }}
+                  animate={{ width: `${getPercentage(stats.open).toFixed(2)}%` }}
                   transition={{ duration: 1, ease: 'easeOut' }}
                   className="h-full bg-yellow-500 relative group"
                 >
@@ -162,7 +162,7 @@ export function Home() {
                 </motion.div>
                 <motion.div
                   initial={{ width: 0 }}
-                  animate={{ width: `${getPercentage(stats.inProgress)}%` }}
+                  animate={{ width: `${getPercentage(stats.inProgress).toFixed(2)}%` }}
                   transition={{ duration: 1, ease: 'easeOut', delay: 0.1 }}
                   className="h-full bg-blue-500 relative group border-l border-white/10"
                 >
@@ -170,7 +170,7 @@ export function Home() {
                 </motion.div>
                 <motion.div
                   initial={{ width: 0 }}
-                  animate={{ width: `${getPercentage(stats.resolved)}%` }}
+                  animate={{ width: `${getPercentage(stats.resolved).toFixed(2)}%` }}
                   transition={{ duration: 1, ease: 'easeOut', delay: 0.2 }}
                   className="h-full bg-green-500 relative group border-l border-white/10"
                 >
@@ -178,7 +178,7 @@ export function Home() {
                 </motion.div>
                 <motion.div
                   initial={{ width: 0 }}
-                  animate={{ width: `${getPercentage(stats.closed)}%` }}
+                  animate={{ width: `${getPercentage(stats.closed).toFixed(2)}%` }}
                   transition={{ duration: 1, ease: 'easeOut', delay: 0.3 }}
                   className="h-full bg-purple-500 relative group border-l border-white/10"
                 >
@@ -257,7 +257,7 @@ export function Home() {
                       {bug.title}
                     </span>
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                      <span className="font-medium text-foreground/70">{bug.reporterName || 'Unknown'}</span>
+                      <span className="font-medium text-foreground/70">{bug.reporterName ?? 'Unknown'}</span>
                       <span>•</span>
                       <span>{DateTime.fromISO(bug.createdAt).toRelative()}</span>
                     </div>

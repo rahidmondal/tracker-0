@@ -47,8 +47,19 @@ export function authRouter(db: Db): Router {
 
       const result = await users.insertOne(newUser);
 
+      // 5. Issue JWT for automatic login
+      const jwtSecret = process.env.JWT_SECRET;
+      if (!jwtSecret) {
+        console.error('[auth]: Missing JWT_SECRET environment variable!');
+        res.status(500).json({ error: 'Internal server error' });
+        return;
+      }
+
+      const token = jwt.sign({ userId: result.insertedId.toString() }, jwtSecret, { expiresIn: '7d' });
+
       res.status(201).json({
         message: 'Registration successful',
+        token,
         user: {
           _id: result.insertedId,
           email: newUser.email,
@@ -163,8 +174,15 @@ export function authRouter(db: Db): Router {
 
       // 4. Hash the new password and update
       const hashedPassword = await bcrypt.hash(newPassword, 10);
-      await users.updateOne({ _id: user._id }, { $set: { password: hashedPassword } });
+      const updateResult = await users.updateOne({ _id: user._id }, { $set: { password: hashedPassword } });
 
+      if (updateResult.modifiedCount !== 1) {
+        console.error(`[auth]: Failed to update password for user ${user._id}`);
+        res.status(500).json({ error: 'Failed to update password' });
+        return;
+      }
+
+      console.info(`[auth]: Password updated successfully for user ${user._id}`);
       res.status(200).json({ message: 'Password changed successfully. Please log in again.' });
       return;
     } catch (error) {
