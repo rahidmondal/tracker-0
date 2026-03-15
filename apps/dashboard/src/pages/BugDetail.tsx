@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, deleteBug, fetchAttachmentBlobUrl, fetchBug, updateBug } from '../lib/api';
+import { useNetworkStore } from '../store/network';
 
 // ─── Toast ─────────────────────────────────────────────────────
 interface Toast {
@@ -162,6 +163,7 @@ export function BugDetail() {
   const [saving, setSaving] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const isOffline = useNetworkStore(state => state.isOffline);
 
   // Attachment blob URLs
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
@@ -239,7 +241,7 @@ export function BugDetail() {
     try {
       await deleteBug(bugId);
       addToast('success', `Deleted ${bugId}`);
-      deleteTimer.current = setTimeout(() => navigate('/bugs'), 500);
+      deleteTimer.current = setTimeout(() => { void navigate('/bugs'); }, 500);
     } catch (err) {
       addToast('error', err instanceof ApiError ? err.message : 'Failed to delete');
     }
@@ -505,6 +507,8 @@ export function BugDetail() {
               onChange={e => {
                 setStatus(e.target.value as BugStatus);
               }}
+              disabled={isOffline}
+              title={isOffline ? 'Go online to change status' : undefined}
             >
               {STATUS_OPTIONS.map(o => (
                 <option key={o.value} value={o.value}>
@@ -583,7 +587,7 @@ export function BugDetail() {
                   </span>
                   <p className="text-xs text-foreground font-medium flex flex-col gap-0.5">
                     <span className="text-muted-foreground font-normal">
-                      {bug.reporterName || String(bug.reporterId)}
+                      {bug.reporterName ?? String(bug.reporterId)}
                     </span>
                     <span>
                       {new Date(bug.createdAt).toLocaleDateString('en-US', {
@@ -607,7 +611,8 @@ export function BugDetail() {
               id="save-bug-btn"
               className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 w-full shadow-sm"
               onClick={() => void handleSave()}
-              disabled={!dirty || saving}
+              disabled={!dirty || saving || isOffline}
+              title={isOffline ? 'Go online to save changes' : undefined}
             >
               {saving ? <Loader2 size={16} className="mr-2 animate-spin" /> : <Save size={16} className="mr-2" />}
               {saving ? 'Saving…' : 'Save Changes'}
@@ -618,6 +623,8 @@ export function BugDetail() {
               onClick={() => {
                 setShowDelete(true);
               }}
+              disabled={isOffline}
+              title={isOffline ? 'Go online to delete bugs' : undefined}
             >
               <Trash2 size={16} className="mr-2" />
               Delete Bug

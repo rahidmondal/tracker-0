@@ -1,4 +1,4 @@
-import { userLoginSchema, userRegistrationSchema, z } from '@tracker-0/shared';
+import { changePasswordSchema, userLoginSchema, userRegistrationSchema, z } from '@tracker-0/shared';
 import bcrypt from 'bcrypt';
 import { Request, Response, Router } from 'express';
 import jwt from 'jsonwebtoken';
@@ -47,8 +47,19 @@ export function authRouter(db: Db): Router {
 
       const result = await users.insertOne(newUser);
 
+      // 5. Issue JWT for automatic login
+      const jwtSecret = process.env.JWT_SECRET;
+      if (!jwtSecret) {
+        console.error('[auth]: Missing JWT_SECRET environment variable!');
+        res.status(500).json({ error: 'Internal server error' });
+        return;
+      }
+
+      const token = jwt.sign({ userId: result.insertedId.toString() }, jwtSecret, { expiresIn: '7d' });
+
       res.status(201).json({
         message: 'Registration successful',
+        token,
         user: {
           _id: result.insertedId,
           email: newUser.email,
@@ -131,6 +142,54 @@ export function authRouter(db: Db): Router {
         role: req.user?.role,
       },
     });
+  });
+
+  router.post('/change-password', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      // 1. Validate payload
+      const parseResult = changePasswordSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        res.status(400).json({
+          error: 'Validation failed',
+          details: z.treeifyError(parseResult.error),
+        });
+        return;
+      }
+
+      const { currentPassword, newPassword } = parseResult.data;
+
+      // 2. Fetch the full user document (req.user is stripped)
+      const user = await users.findOne({ _id: req.user?._id });
+      if (!user) {
+        res.status(404).json({ error: 'User not found' });
+        return;
+      }
+
+      // 3. Verify current password
+      const isValidPassword = await bcrypt.compare(currentPassword, user.password as string);
+      if (!isValidPassword) {
+        res.status(401).json({ error: 'Current password is incorrect' });
+        return;
+      }
+
+      // 4. Hash the new password and update
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      const updateResult = await users.updateOne({ _id: user._id }, { $set: { password: hashedPassword } });
+
+      if (updateResult.modifiedCount !== 1) {
+        console.error(`[auth]: Failed to update password for user ${user._id}`);
+        res.status(500).json({ error: 'Failed to update password' });
+        return;
+      }
+
+      console.info(`[auth]: Password updated successfully for user ${user._id}`);
+      res.status(200).json({ message: 'Password changed successfully. Please log in again.' });
+      return;
+    } catch (error) {
+      console.error('[auth]: Change password failed', error);
+      res.status(500).json({ error: 'Internal server error' });
+      return;
+    }
   });
 
   return router;

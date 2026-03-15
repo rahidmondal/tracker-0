@@ -30,8 +30,8 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   const requireAuth = createAuthMiddleware(db);
   const requireApiKey = createApiKeyMiddleware(db);
 
-  const getReporterPipeline = (match?: object) => {
-    const pipeline: any[] = [];
+  const getReporterPipeline = (match?: object): Record<string, unknown>[] => {
+    const pipeline: Record<string, unknown>[] = [];
     if (match) pipeline.push({ $match: match });
     pipeline.push(
       { $sort: { createdAt: -1 } },

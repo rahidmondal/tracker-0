@@ -1,17 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { userRegistrationSchema, z } from '@tracker-0/shared';
 import axios from 'axios';
-import { AlertCircle, ArrowLeft, LogIn, UserPlus } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiClient } from '../lib/api';
+import { useAuthStore } from '../store/auth';
 
 type RegisterFormValues = z.infer<typeof userRegistrationSchema>;
 
 export function Register() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const setAuth = useAuthStore(state => state.setAuth);
 
   const {
     register,
@@ -25,8 +28,22 @@ export function Register() {
   const onSubmit = async (data: RegisterFormValues) => {
     setError('');
     try {
-      await apiClient.post('/auth/register', data);
-      void navigate('/login', { state: { message: 'Registration successful! Please log in.' } });
+      const response = await apiClient.post<{ 
+        token: string; 
+        user: { _id: string; email: string; name: string; role: 'admin' | 'developer' | 'tester' } 
+      }>('/auth/register', data);
+      
+      const { token, user } = response.data;
+
+      setAuth(token, {
+        _id: user._id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        createdAt: new Date().toISOString(),
+      });
+
+      void navigate('/');
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const data = err.response?.data as { error?: string; details?: string } | undefined;
@@ -100,13 +117,23 @@ export function Register() {
               <label htmlFor="password" className="text-sm font-medium text-foreground">
                 Password
               </label>
-              <input
-                id="password"
-                type="password"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                placeholder="••••••••"
-                {...register('password')}
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pr-10"
+                  placeholder="••••••••"
+                  {...register('password')}
+                />
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  onClick={() => { setShowPassword(!showPassword); }}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               {errors.password && <p className="text-destructive text-xs mt-1">{errors.password.message}</p>}
             </div>
 

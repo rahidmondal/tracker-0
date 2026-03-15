@@ -62,7 +62,10 @@ export const userRegistrationSchema = z.object({
   password: z
     .string()
     .min(10, 'Password must be at least 10 characters')
-    .regex(/^[a-zA-Z0-9_!@#$%^&*()-]+$/, 'Password contains invalid characters'),
+    .regex(
+      /^[a-zA-Z0-9_!@#$%^&*()\-+=[\]{}|;':",./<>?~` ]+$/,
+      'Password can only contain letters, numbers, and common symbols: _!@#$%^&*()\-+=[\]{}|;:\'",./<>?~`',
+    ),
   name: z.string().min(2, 'Name must be at least 2 characters'),
 });
 
@@ -74,3 +77,22 @@ export const userLoginSchema = z.object({
 });
 
 export type UserLoginPayload = z.infer<typeof userLoginSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: z
+      .string()
+      .min(10, 'Password must be at least 10 characters')
+      .regex(
+        /^[a-zA-Z0-9_!@#$%^&*()\-+=[\]{}|;':",./<>?~` ]+$/,
+        'Password can only contain letters, numbers, and common symbols: _!@#$%^&*()\-+=[\]{}|;:\'",./<>?~`',
+      ),
+    confirmPassword: z.string().min(1, 'Please confirm your new password'),
+  })
+  .refine(data => data.newPassword === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+export type ChangePasswordPayload = z.infer<typeof changePasswordSchema>;
