@@ -1,5 +1,6 @@
 import type { ApiKey, Bug, UpdateBugPayload } from '@tracker-0/shared';
 import axios from 'axios';
+import { db } from './db';
 import { useAuthStore } from '../store/auth';
 
 const API_BASE = '/api';
@@ -45,13 +46,34 @@ export class ApiError extends Error {
 // ─── Typed API functions ────────────────────────────────────────────
 
 export async function fetchBugs(): Promise<Bug[]> {
-  const { data } = await apiClient.get<Bug[]>('/bugs');
-  return data;
+  try {
+    const { data } = await apiClient.get<Bug[]>('/bugs');
+    // Serialize ObjectId fields to strings before storing in Dexie
+    const serialized = data.map(b => ({ ...b, _id: String(b._id) }));
+    await db.bugs.bulkPut(serialized);
+    return data;
+  } catch (err) {
+    if (axios.isAxiosError(err) && !err.response) {
+      // Network error — serve from cache
+      return db.bugs.orderBy('createdAt').reverse().toArray();
+    }
+    throw err;
+  }
 }
 
 export async function fetchBug(bugId: string): Promise<Bug> {
-  const { data } = await apiClient.get<Bug>(`/bugs/${bugId}`);
-  return data;
+  try {
+    const { data } = await apiClient.get<Bug>(`/bugs/${bugId}`);
+    await db.bugs.put({ ...data, _id: String(data._id) });
+    return data;
+  } catch (err) {
+    if (axios.isAxiosError(err) && !err.response) {
+      const cached = await db.bugs.get({ bugId });
+      if (cached) return cached;
+      throw new ApiError(503, 'This bug is not available offline.');
+    }
+    throw err;
+  }
 }
 
 export async function updateBug(bugId: string, payload: UpdateBugPayload): Promise<Bug> {

@@ -2,6 +2,7 @@ import type { ApiKey } from '@tracker-0/shared';
 import { CheckCircle, Copy, KeyRound, Loader2, Plus, Trash2, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, fetchApiKeys, generateApiKey, revokeApiKey } from '../lib/api';
+import { useNetworkStore } from '../store/network';
 
 // ─── Key List ────────────────────────────────────────────────────────────────
 
@@ -9,9 +10,10 @@ interface KeyListProps {
   keys: ApiKey[];
   revoking: string | null;
   onRevoke: (id: string) => void;
+  isOffline: boolean;
 }
 
-function KeyList({ keys, revoking, onRevoke }: KeyListProps) {
+function KeyList({ keys, revoking, onRevoke, isOffline }: KeyListProps) {
   if (keys.length === 0) {
     return (
       <div className="flex items-center justify-center p-8 border border-dashed border-border rounded-lg bg-secondary/20">
@@ -62,8 +64,8 @@ function KeyList({ keys, revoking, onRevoke }: KeyListProps) {
                   onClick={() => {
                     onRevoke(String(key._id));
                   }}
-                  disabled={revoking === String(key._id)}
-                  title="Revoke key"
+                  disabled={revoking === String(key._id) || isOffline}
+                  title={isOffline ? 'Go online to revoke keys' : 'Revoke key'}
                 >
                   {revoking === String(key._id) ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
                   <span className="sr-only">Revoke key</span>
@@ -150,9 +152,10 @@ function NewKeyBanner({ rawKey, onDismiss }: NewKeyBannerProps) {
 
 interface GenerateFormProps {
   onGenerated: (rawKey: string, key: ApiKey) => void;
+  isOffline: boolean;
 }
 
-function GenerateForm({ onGenerated }: GenerateFormProps) {
+function GenerateForm({ onGenerated, isOffline }: GenerateFormProps) {
   const [name, setName] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
@@ -192,14 +195,15 @@ function GenerateForm({ onGenerated }: GenerateFormProps) {
           onChange={e => {
             setName(e.target.value);
           }}
-          disabled={status === 'loading'}
+          disabled={status === 'loading' || isOffline}
           maxLength={64}
         />
         <button
           id="generate-key-btn"
           type="submit"
           className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 shadow-sm shrink-0"
-          disabled={status === 'loading' || !name.trim()}
+          disabled={status === 'loading' || !name.trim() || isOffline}
+          title={isOffline ? 'Go online to generate keys' : undefined}
         >
           {status === 'loading' ? (
             <>
@@ -229,6 +233,7 @@ export function ApiKeySettings() {
   const [loading, setLoading] = useState(true);
   const [revoking, setRevoking] = useState<string | null>(null);
   const [newRawKey, setNewRawKey] = useState<string | null>(null);
+  const isOffline = useNetworkStore(state => state.isOffline);
 
   useEffect(() => {
     let isMounted = true;
@@ -294,12 +299,12 @@ export function ApiKeySettings() {
             <Loader2 size={16} className="animate-spin" /> Loading keys…
           </div>
         ) : (
-          <KeyList keys={keys} revoking={revoking} onRevoke={handleRevoke} />
+          <KeyList keys={keys} revoking={revoking} onRevoke={handleRevoke} isOffline={isOffline} />
         )}
 
         <div className="mt-8 pt-6 border-t border-border">
           <label className="text-sm font-semibold text-foreground mb-2 block">Create a New Key</label>
-          <GenerateForm onGenerated={handleGenerated} />
+          <GenerateForm onGenerated={handleGenerated} isOffline={isOffline} />
         </div>
       </div>
     </div>

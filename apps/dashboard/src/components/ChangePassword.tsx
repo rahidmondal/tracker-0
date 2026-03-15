@@ -1,7 +1,8 @@
-import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, WifiOff } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { ApiError, changePassword } from '../lib/api';
 import { useAuthStore } from '../store/auth';
+import { useNetworkStore } from '../store/network';
 
 type FormState = 'idle' | 'loading' | 'success' | 'error';
 
@@ -17,6 +18,7 @@ export function ChangePassword() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const isOffline = useNetworkStore(state => state.isOffline);
 
   const handleSubmit = useCallback(
     (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -189,11 +191,19 @@ export function ChangePassword() {
             </div>
           </div>
 
+          {isOffline && (
+            <div className="flex items-center gap-2 p-3 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-sm">
+              <WifiOff size={14} className="shrink-0" />
+              <span>You are offline. Go online to change your password.</span>
+            </div>
+          )}
+
           <button
             id="change-password-btn"
             type="submit"
             className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5 py-2 shadow-sm mt-1"
-            disabled={isLoading || !currentPassword || !newPassword || !confirmPassword}
+            disabled={isLoading || !currentPassword || !newPassword || !confirmPassword || isOffline}
+            title={isOffline ? 'Go online to change your password' : undefined}
           >
             {isLoading ? (
               <>
