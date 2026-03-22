@@ -121,8 +121,8 @@ export interface GenerateApiKeyResponse extends ApiKey {
   rawKey: string;
 }
 
-export async function generateApiKey(name: string): Promise<GenerateApiKeyResponse> {
-  const { data } = await apiClient.post<GenerateApiKeyResponse>('/settings/keys/generate', { name });
+export async function generateApiKey(name: string, scopes: string[]): Promise<GenerateApiKeyResponse> {
+  const { data } = await apiClient.post<GenerateApiKeyResponse>('/settings/keys/generate', { name, scopes });
   return data;
 }
 
@@ -139,4 +139,55 @@ export async function changePassword(payload: {
 }): Promise<{ message: string }> {
   const { data } = await apiClient.post<{ message: string }>('/auth/change-password', payload);
   return data;
+}
+
+// ─── Project Management ────────────────────────────────────────────
+
+export interface ProjectDetailed {
+  _id: string;
+  name: string;
+  ownerId: string;
+  role: 'owner' | 'editor' | 'viewer';
+  authorizedDomains: string[];
+  createdAt: string;
+  members?: { _id: string; userId: string; role: string; name?: string; email: string }[];
+}
+
+export async function fetchProjects(): Promise<ProjectDetailed[]> {
+  const { data } = await apiClient.get<ProjectDetailed[]>('/projects');
+  return data;
+}
+
+export async function createProject(payload: { name: string; authorizedDomains?: string[] }): Promise<ProjectDetailed> {
+  const { data } = await apiClient.post<ProjectDetailed>('/projects', payload);
+  return data;
+}
+
+export async function deleteProject(projectId: string): Promise<{ message: string }> {
+  const { data } = await apiClient.delete<{ message: string }>(`/projects/${projectId}`);
+  return data;
+}
+
+export async function fetchProjectDetails(projectId: string): Promise<ProjectDetailed> {
+  const { data } = await apiClient.get<ProjectDetailed>(`/projects/${projectId}`);
+  return data;
+}
+
+export async function inviteMember(
+  projectId: string,
+  payload: { email: string; role: 'owner' | 'editor' | 'viewer' },
+): Promise<{ message: string; template?: string }> {
+  const { data } = await apiClient.post<{ message: string; template?: string }>(
+    `/projects/${projectId}/members`,
+    payload,
+  );
+  return data;
+}
+
+export async function removeMember(projectId: string, memberId: string): Promise<void> {
+  await apiClient.delete(`/projects/${projectId}/members/${memberId}`);
+}
+
+export async function updateDomains(projectId: string, authorizedDomains: string[]): Promise<void> {
+  await apiClient.put(`/projects/${projectId}/domains`, { authorizedDomains });
 }

@@ -1,4 +1,4 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { Db, ObjectId } from 'mongodb';
 import { hashKey } from '../utils/api-key.util.js';
 
@@ -13,6 +13,11 @@ export interface ApiKeyDocument {
   created_at: Date;
 }
 
+export interface ApiKeyRequest extends Request {
+  reporterId?: string;
+  apiScopes?: string[];
+}
+
 /**
  * Factory that returns an API key middleware bound to the active MongoDB instance.
  * Accepts the raw key from the `x-api-key` header only (never query strings —
@@ -21,10 +26,10 @@ export interface ApiKeyDocument {
  * On success, sets `req.reporterId` to the owning user's ObjectId string and
  * updates `last_used` on the key document.
  */
-export function createApiKeyMiddleware(db: Db) {
+export function createApiKeyMiddleware(db: Db): RequestHandler {
   const apiKeys = db.collection<ApiKeyDocument>('api_keys');
 
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  return async (req: ApiKeyRequest, res: Response, next: NextFunction): Promise<void> => {
     const rawKey = req.get('x-api-key');
 
     if (!rawKey) {
@@ -41,6 +46,7 @@ export function createApiKeyMiddleware(db: Db) {
     }
 
     req.reporterId = keyDoc.user_id.toString();
+    req.apiScopes = keyDoc.scopes;
 
     void apiKeys.updateOne({ _id: keyDoc._id }, { $set: { last_used: new Date() } });
 

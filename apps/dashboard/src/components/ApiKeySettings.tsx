@@ -157,22 +157,29 @@ interface GenerateFormProps {
 
 function GenerateForm({ onGenerated, isOffline }: GenerateFormProps) {
   const [name, setName] = useState('');
+  const [scopes, setScopes] = useState<string[]>(['bugs:write']);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+
+  const toggleScope = useCallback((scope: string) => {
+    if (scope === 'bugs:write') return; // Cannot toggle mandatory scope
+    setScopes(prev => (prev.includes(scope) ? prev.filter(s => s !== scope) : [...prev, scope]));
+  }, []);
 
   const handleSubmit = useCallback(
     (e: React.SyntheticEvent<HTMLFormElement>) => {
       e.preventDefault();
-      if (!name.trim()) {
+      if (!name.trim() || scopes.length === 0) {
         return;
       }
       setStatus('loading');
       setErrorMsg('');
-      generateApiKey(name.trim())
+      generateApiKey(name.trim(), scopes)
         .then(result => {
           const { rawKey, ...keyMeta } = result;
           onGenerated(rawKey, keyMeta);
           setName('');
+          setScopes(['bugs:write']);
           setStatus('idle');
         })
         .catch((err: unknown) => {
@@ -180,29 +187,57 @@ function GenerateForm({ onGenerated, isOffline }: GenerateFormProps) {
           setErrorMsg(err instanceof ApiError ? err.message : 'Failed to generate key');
         });
     },
-    [name, onGenerated],
+    [name, scopes, onGenerated],
   );
 
   return (
     <form className="mt-2 space-y-3" onSubmit={handleSubmit}>
-      <div className="flex flex-col sm:flex-row gap-3">
-        <input
-          id="new-key-name-input"
-          type="text"
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 max-w-sm"
-          placeholder='e.g. "Home PC" or "Work Browser"'
-          value={name}
-          onChange={e => {
-            setName(e.target.value);
-          }}
-          disabled={status === 'loading' || isOffline}
-          maxLength={64}
-        />
+      <div className="flex flex-col sm:flex-row gap-3 items-start">
+        <div className="flex-1 w-full space-y-3">
+          <input
+            id="new-key-name-input"
+            type="text"
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            placeholder='e.g. "Home PC" or "Work Browser"'
+            value={name}
+            onChange={e => {
+              setName(e.target.value);
+            }}
+            disabled={status === 'loading' || isOffline}
+            maxLength={64}
+          />
+          <div className="flex gap-4">
+            <label
+              className="flex items-center gap-2 text-sm opacity-70 cursor-not-allowed"
+              title="This scope is required for the extension to capture bugs."
+            >
+              <input
+                type="checkbox"
+                checked={true}
+                disabled={true}
+                className="rounded border-input text-primary focus:ring-primary"
+              />
+              bugs:write <span className="text-xs text-muted-foreground">(required)</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={scopes.includes('projects:read')}
+                onChange={() => {
+                  toggleScope('projects:read');
+                }}
+                disabled={status === 'loading' || isOffline}
+                className="rounded border-input text-primary focus:ring-primary"
+              />
+              projects:read
+            </label>
+          </div>
+        </div>
         <button
           id="generate-key-btn"
           type="submit"
           className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 shadow-sm shrink-0"
-          disabled={status === 'loading' || !name.trim() || isOffline}
+          disabled={status === 'loading' || !name.trim() || scopes.length === 0 || isOffline}
           title={isOffline ? 'Go online to generate keys' : undefined}
         >
           {status === 'loading' ? (
@@ -280,9 +315,8 @@ export function ApiKeySettings() {
 
       <div className="p-6">
         <p className="text-sm text-muted-foreground mb-6">
-          Generate API keys to authenticate the Tracker-0 Extension. Each key has the{' '}
-          <code className="bg-secondary/50 px-1 py-0.5 rounded text-xs text-foreground font-mono">bug:create</code>{' '}
-          scope only.
+          Generate API keys to authenticate the Tracker-0 Extension. You can choose to grant permissions dynamically to
+          create bugs or read eligible projects.
         </p>
 
         {newRawKey && (

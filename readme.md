@@ -1,23 +1,43 @@
 # Tracker-0
 
-A simple, modern issue and bug tracking system built as a monorepo with a REST API, web dashboard, and browser extension.
+## What Is It?
 
-## Overview
+Tracker-0 lets you capture bugs directly from any webpage using a Chrome extension, then triage, assign, and close them in a collaborative dashboard. Projects use role-based access control so you can control exactly who can see and edit what.
 
-Tracker-0 helps teams capture, organize, and manage issues and bugs. It consists of three applications that work together:
+```
+┌──────────────────────┐      ┌───────────────────────┐
+│   Chrome Extension   │ ───▶ │      REST API          │
+│  (Capture & Submit)  │      │  (Express 5 / Mongo)   │
+└──────────────────────┘      └──────────┬────────────┘
+                                         │
+                              ┌──────────▼────────────┐
+                              │   Web Dashboard        │
+                              │  (React 19 / Vite 6)  │
+                              └───────────────────────┘
+```
 
-| App           | Description                                          | Tech                          |
-| ------------- | ---------------------------------------------------- | ----------------------------- |
-| **API**       | REST backend for data persistence and business logic | Express 5, MongoDB, Node.js   |
-| **Dashboard** | Web UI for viewing and managing issues               | React 19, Vite 6              |
-| **Extension** | Chrome extension for capturing bugs from any webpage | Plasmo, React 18, Manifest V3 |
+---
 
-## Tech Stack
+## Applications
 
-- **Language** — TypeScript (strict mode) across the entire codebase
-- **Package Manager** — pnpm 10 with workspaces
-- **Linting** — ESLint with shared configs (strict type-checked rules) + Prettier
-- **Build** — Vite (dashboard), tsx (API dev), Plasmo (extension)
+| App           | Description                                                      | Tech                        |
+| ------------- | ---------------------------------------------------------------- | --------------------------- |
+| **API**       | REST backend — auth, bugs, projects, API key management          | Express 5, MongoDB, Node.js |
+| **Dashboard** | Web UI — view bugs, manage projects and members                  | React 19, Vite 6, Tailwind  |
+| **Extension** | Chrome extension — capture screenshots, recordings, console logs | Plasmo, MV3                 |
+
+---
+
+## Features
+
+- 🔍 **Bug Capture** — screenshot, video recording, console log capture, and reproduction steps from any webpage
+- 🗂 **Project RBAC** — per-project roles (owner / editor / viewer) with numeric role hierarchy
+- 🌐 **Domain Routing** — automatically route bugs to the right project based on the origin URL
+- 🔑 **API Keys** — scoped API keys ( `bugs:write`, `projects:read`) for headless/extension access
+- 🌗 **Dark Mode** — full dark/light theme toggle
+- 📱 **Mobile-First Dashboard** — responsive sidebar with overlay
+
+---
 
 ## Getting Started
 
@@ -25,81 +45,118 @@ Tracker-0 helps teams capture, organize, and manage issues and bugs. It consists
 
 - [Node.js](https://nodejs.org/) v20+
 - [pnpm](https://pnpm.io/) v10+
-- A running [MongoDB](https://www.mongodb.com/) instance (for the API)
+- A running [MongoDB](https://www.mongodb.com/) instance
 
 ### Installation
 
 ```bash
-# Clone the repository
-git clone <repo-url>
+git clone https://github.com/rahidmondal/tracker-0.git
 cd tracker-0
-
-# Install all dependencies
 pnpm install
+```
+
+### Environment Variables
+
+Create `apps/api/.env`:
+
+```env
+MONGODB_URI=mongodb://localhost:27017/tracker0
+JWT_SECRET=your-secret-here
+PORT=3001
+```
+
+Create `apps/extension/.env` (optional — overrides default):
+
+```env
+PLASMO_PUBLIC_API_URL=http://localhost:3001
 ```
 
 ### Running in Development
 
 ```bash
-# Start the API server (default: http://localhost:3001)
-pnpm --filter @tracker-0/api dev
+# Option A — run all apps at once (parallel)
+pnpm dev
 
-# Start the Dashboard (default: http://localhost:5173)
-pnpm --filter @tracker-0/dashboard dev
+# Option B — run all apps build/lint at once
+pnpm build
+pnpm lint
 
-# Start the Browser Extension in dev mode
-pnpm --filter @tracker-0/extension dev
+# Option B — run each app individually
+pnpm --filter @tracker-0/api dev          # API → http://localhost:3001
+pnpm --filter @tracker-0/dashboard dev    # Dashboard → http://localhost:5173
+pnpm --filter @tracker-0/extension dev    # Extension dev build (load unpacked from apps/extension/build/chrome-mv3-dev)
 ```
+
+### Loading the Extension
+
+1. Run `pnpm --filter @tracker-0/extension dev`
+2. In Chrome, open `chrome://extensions` → enable **Developer mode**
+3. Click **Load unpacked** → select `apps/extension/build/chrome-mv3-dev`
+4. Pin the Tracker-0 extension and open the side panel on any tab
 
 ### Building for Production
 
 ```bash
-# Build the API
 pnpm --filter @tracker-0/api build
-
-# Build the Dashboard
 pnpm --filter @tracker-0/dashboard build
-
-# Build the Extension
 pnpm --filter @tracker-0/extension build
 ```
 
-### Linting & Formatting
-
-```bash
-# Check formatting
-pnpm format:check
-
-# Auto-fix formatting
-pnpm format
-
-# Lint a specific app
-pnpm --filter @tracker-0/api lint
-```
+---
 
 ## Project Structure
 
 ```
 tracker-0/
-├── .github/
-│   ├── copilot-instructions.md   # Repo-wide Copilot coding instructions
-│   └── agents/                   # Specialized AI coding agent prompts
-│       ├── bug-fixer.md
-│       ├── code-reviewer.md
-│       ├── documentation.md
-│       ├── feature-builder.md
-│       ├── security-reviewer.md
-│       └── test-writer.md
 ├── apps/
 │   ├── api/              # Express REST API
-│   ├── dashboard/        # React + Vite web dashboard
-│   └── extension/        # Plasmo browser extension
+│   ├── dashboard/        # React + Vite SPA
+│   └── extension/        # Plasmo Chrome MV3 extension
 ├── packages/
-│   ├── config-eslint/    # Shared ESLint configurations
-│   ├── config-typescript/# Shared TypeScript base config
-│   └── shared/           # Shared types and utilities
-├── package.json          # Root workspace config
-└── pnpm-workspace.yaml   # pnpm workspace definition
+│   ├── config-eslint/    # Shared ESLint presets (base / node / react)
+│   ├── config-typescript/# Shared tsconfig base
+│   └── shared/           # Shared TypeScript types
+├── architecture.md       # Detailed architecture & data-flow docs
+├── package.json          # Root workspace scripts
+└── pnpm-workspace.yaml
 ```
 
-See [architecture.md](architecture.md) for a detailed breakdown of how the system is structured.
+---
+
+## Linting & Formatting
+
+```bash
+pnpm format          # Auto-fix formatting with Prettier
+pnpm format:check    # CI-friendly format check
+
+pnpm lint            # Run lint across all apps
+pnpm --filter @tracker-0/api lint
+pnpm --filter @tracker-0/dashboard lint
+```
+
+---
+
+## Architecture
+
+See [`architecture.md`](architecture.md) for:
+
+- Full system diagram
+- RBAC data hierarchy (`User → Membership → Project → Bug`)
+- Role numeric hierarchy table
+- API key scope table
+- Silent Routing Mermaid flowchart
+
+---
+
+## AI Coding Agents
+
+The `.github/agents/` directory contains specialized prompt files used by AI coding assistants when working in this repo:
+
+| Agent                  | Purpose                                       |
+| ---------------------- | --------------------------------------------- |
+| `feature-builder.md`   | Implements new features across the full stack |
+| `bug-fixer.md`         | Targeted, minimal bug fixes                   |
+| `code-reviewer.md`     | PR review for correctness and style           |
+| `test-writer.md`       | Behaviour-driven test authoring               |
+| `security-reviewer.md` | Vulnerability identification                  |
+| `documentation.md`     | Docs authoring and maintenance                |

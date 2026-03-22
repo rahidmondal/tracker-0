@@ -1,10 +1,10 @@
 import type { Bug as BugType } from '@tracker-0/shared';
 import { motion } from 'framer-motion';
-import { Bug, CheckCircle2, CircleDot, Clock, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Bug, CheckCircle2, CircleDot, Clock, FolderGit2, Loader2, ShieldCheck } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchBugs } from '../lib/api';
+import { fetchBugs, fetchProjects } from '../lib/api';
 
 export function Home() {
   const [stats, setStats] = useState({
@@ -15,19 +15,17 @@ export function Home() {
     closed: 0,
   });
   const [recentBugs, setRecentBugs] = useState<BugType[]>([]);
+  const [projectCount, setProjectCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchBugs()
-      .then(bugs => {
-        const counts = bugs.reduce<Record<string, number | undefined>>(
-          (acc, bug) => {
-            const status = bug.status.replace('_', '-');
-            acc[status] = (acc[status] ?? 0) + 1;
-            return acc;
-          },
-          {},
-        );
+    Promise.all([fetchBugs(), fetchProjects()])
+      .then(([bugs, projs]) => {
+        const counts = bugs.reduce<Record<string, number | undefined>>((acc, bug) => {
+          const status = bug.status.replace('_', '-');
+          acc[status] = (acc[status] ?? 0) + 1;
+          return acc;
+        }, {});
 
         setStats({
           total: bugs.length,
@@ -40,6 +38,7 @@ export function Home() {
         // Get 5 most recent bugs
         const sorted = [...bugs].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setRecentBugs(sorted.slice(0, 5));
+        setProjectCount(projs.length);
       })
       .catch(console.error)
       .finally(() => {
@@ -268,6 +267,33 @@ export function Home() {
           )}
         </motion.div>
       </div>
+
+      {/* Projects Summary */}
+      <motion.div
+        variants={itemVariants}
+        className="bg-card border border-border rounded-2xl shadow-sm p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+      >
+        <div className="flex items-center gap-4">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+            <FolderGit2 size={20} />
+          </div>
+          <div>
+            <h3 className="text-base font-bold">
+              {loading ? <Loader2 className="animate-spin inline" size={14} /> : projectCount} Project
+              {projectCount !== 1 ? 's' : ''}
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">Manage domains, members, and settings</p>
+          </div>
+        </div>
+        <Link
+          to="/projects"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 transition-colors shrink-0"
+          id="go-to-projects-link"
+        >
+          Manage Projects
+          <ArrowRight size={16} />
+        </Link>
+      </motion.div>
     </motion.div>
   );
 }

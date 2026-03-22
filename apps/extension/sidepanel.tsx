@@ -18,6 +18,7 @@ type View = 'settings' | 'dashboard' | 'review';
 function SidePanel() {
   const [apiKey, setApiKey] = useStorage('tracker_api_key', '');
   const [apiKeyInput, setApiKeyInput] = useState('');
+  const [projects] = useStorage<any[]>('projects', []);
 
   const [view, setView] = useState<View>('dashboard');
   const [isRecording, setIsRecording] = useState(false);
@@ -30,6 +31,7 @@ function SidePanel() {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [selectedProjectId, setSelectedProjectId] = useState<string>('');
 
   const [capture, setCapture] = useState<CaptureState>({
     screenshotDataUrl: null,
@@ -49,6 +51,10 @@ function SidePanel() {
       setView('settings');
     } else if (view === 'settings') {
       setView('dashboard');
+    }
+
+    if (apiKey) {
+      chrome.runtime.sendMessage({ action: 'FETCH_PROJECTS' });
     }
   }, [apiKey]);
 
@@ -283,6 +289,7 @@ function SidePanel() {
       const bugPayload = {
         title: title.trim(),
         description: description.trim(),
+        projectId: selectedProjectId || undefined,
         location: capture.location || {
           origin: '',
           pathname: '',
@@ -324,8 +331,15 @@ function SidePanel() {
 
       if (!response.ok) {
         const text = await response.text();
+        if (response.status === 403) {
+          throw new Error('API key lacks permission to submit bugs. Make sure the key has the bugs:write scope.');
+        } else if (response.status === 401) {
+          throw new Error('Invalid or expired API key. Please update it in Settings.');
+        }
         throw new Error(`Submit failed (${response.status}): ${text}`);
       }
+
+      const responseData = await response.json();
 
       setTitle('');
       setDescription('');
@@ -338,7 +352,7 @@ function SidePanel() {
         reproductionSteps: [],
       });
       setView('dashboard');
-      setSuccessMessage('Bug report submitted successfully!');
+      setSuccessMessage(`Logged to ${responseData.projectName || 'General'}`);
 
       try {
         await sendToContent({ action: 'CLEAR_DATA' });
@@ -437,6 +451,25 @@ function SidePanel() {
         {error && <div className="error-banner">{error}</div>}
 
         <div className="review-form">
+          {projects && projects.length > 0 && (
+            <div className="form-group">
+              <label className="form-label">Project</label>
+              <select
+                className="form-input"
+                style={{ appearance: 'auto', padding: '0.5rem' }}
+                value={selectedProjectId}
+                onChange={e => setSelectedProjectId(e.target.value)}
+              >
+                <option value="">Auto-detect (Domain Match)</option>
+                {projects.map(p => (
+                  <option key={p._id || p.id} value={p._id || p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="form-group">
             <label className="form-label">Title</label>
             <input

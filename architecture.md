@@ -79,6 +79,10 @@ All three apps depend on `@tracker-0/shared` for common types/utilities and on t
 **Key files:**
 
 - `src/index.ts` — Application entry point. Sets up Express with CORS and JSON body parsing, defines routes, and starts the HTTP server.
+- `src/routes/bugs.ts` — Bug CRUD; handles multipart attachments (screenshot, recording).
+- `src/routes/projects.ts` — Project management: create, list, update domains, invite/remove members, delete.
+- `src/routes/api-keys.ts` — API key generation, listing, and revocation.
+- `src/middleware/` — Auth (JWT + API Key) and project-level RBAC middleware.
 
 ### Dashboard (`apps/dashboard`)
 
@@ -92,7 +96,12 @@ All three apps depend on `@tracker-0/shared` for common types/utilities and on t
 **Key files:**
 
 - `src/main.tsx` — React DOM entry point (StrictMode enabled).
-- `src/App.tsx` — Root application component.
+- `src/App.tsx` — Root application component; routing and sidebar layout.
+- `src/pages/Home.tsx` — Workspace overview: bug stats, recent activity, projects summary.
+- `src/pages/Projects.tsx` — Dedicated Projects workspace: list, create, navigate to settings.
+- `src/pages/ProjectSettings.tsx` — Domain management, member invites/removal, project deletion.
+- `src/pages/BugList.tsx` / `BugDetail.tsx` — Bug tracking views with status updates, assignees, and media.
+- `src/components/Modal.tsx` — Reusable modal system (`ConfirmModal`, `DangerInputModal`); no native browser dialogs.
 - `index.html` — SPA shell with `<div id="root">`.
 
 ### Extension (`apps/extension`)
@@ -106,7 +115,9 @@ All three apps depend on `@tracker-0/shared` for common types/utilities and on t
 
 **Key files:**
 
-- `popup.tsx` — Extension popup UI rendered when the user clicks the extension icon.
+- `sidepanel.tsx` — Extension side-panel UI; capture tools and bug submission form.
+- `background.ts` — Service worker; handles tab capture, screenshot, and project fetching.
+- `content.ts` — Content script; injected into pages for step recording and console capture.
 - `assets/icon.png` — Extension icon.
 - `build/chrome-mv3-dev/` — Development build output (auto-generated).
 
@@ -140,6 +151,66 @@ Each app extends this base and adds app-specific overrides (e.g., JSX support, o
 
 ---
 
+## RBAC & Data Hierarchy
+
+The system uses a **project-scoped RBAC** model. Every entity flows through this hierarchy:
+
+```
+User
+ └── Membership (role)
+      └── Project
+           ├── authorizedDomains[]
+           ├── Bug[]
+           └── ApiKey[]
+```
+
+A `Membership` document joins a `User` to a `Project` with a specific role. The numeric role hierarchy is used for permission comparisons:
+
+| Role   | Numeric Value | Capabilities                                                  |
+| ------ | ------------- | ------------------------------------------------------------- |
+| owner  | 30            | Full CRUD on project, members, domains, and bugs              |
+| editor | 20            | Create, edit, and delete bugs; cannot manage project settings |
+| viewer | 10            | Read-only access to bugs in the project                       |
+
+### API Key Scopes
+
+API Keys are issued per-user and carry an explicit scope list. The API enforces scopes independently of the JWT role.
+
+| Scope           | Description                               |
+| --------------- | ----------------------------------------- |
+| `bugs:read`     | Fetch bug list and individual bug details |
+| `bugs:write`    | Create, update, move, and delete bugs     |
+| `projects:read` | List projects the key owner belongs to    |
+
+> **Note:** The Extension requires at least `bugs:write` to submit reports, and `projects:read` to populate the project dropdown. If `projects:read` is absent, the Extension silently falls back to "Auto-detect (Domain Match)" mode.
+
+---
+
+## Silent Routing Logic
+
+When a bug is submitted from the Extension **without** an explicit `projectId`, the API applies origin-based routing:
+
+```mermaid
+flowchart TD
+    A([Extension submits bug\nvia X-API-Key]) --> B{projectId\nprovided?}
+    B -- Yes --> C[Route to specified project\nif key owner is member]
+    B -- No --> D[Extract origin\nfrom bug.location]
+    D --> E{Match origin\nagainst authorizedDomains\nof user's projects}
+    E -- Match found --> F[Assign bug to\nmatched project]
+    E -- No match --> G[Assign to\nGeneral Inbox\nnull projectId]
+    C --> H([Bug saved to MongoDB])
+    F --> H
+    G --> H
+```
+
+**Key behaviours:**
+
+- If the key has no `projects:read` scope, the Extension project dropdown is empty and the form defaults to auto-detect.
+- A `403 Forbidden` from `/api/projects` is caught silently in the background worker and stored as an empty array — the capture flow is never interrupted.
+- On submission, if `projectId` is omitted, the API resolves the project server-side using origin matching.
+
+---
+
 ## Development Workflow
 
 ```
@@ -159,15 +230,17 @@ pnpm --filter @tracker-0/extension lint   # Lint Extension
 
 ## Design Decisions
 
-| Decision               | Rationale                                                                              |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| pnpm workspaces        | Fast installs, strict dependency resolution, native workspace protocol                 |
-| Express 5              | Modern async error handling, latest stable release                                     |
-| MongoDB native driver  | Lightweight alternative to an ORM; direct access to aggregation pipelines              |
-| Vite                   | Near-instant HMR, fast production builds, first-class React support                    |
-| Plasmo                 | Abstracts extension boilerplate; supports React, HMR, and MV3 out of the box           |
-| Shared config packages | Single source of truth for ESLint and TypeScript rules across all apps                 |
-| Strict TypeScript      | `strict: true` + `noImplicitAny` + unused-variable warnings catch bugs at compile time |
+| Decision                 | Rationale                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| pnpm workspaces          | Fast installs, strict dependency resolution, native workspace protocol                 |
+| Express 5                | Modern async error handling, latest stable release                                     |
+| MongoDB native driver    | Lightweight alternative to an ORM; direct access to aggregation pipelines              |
+| Vite                     | Near-instant HMR, fast production builds, first-class React support                    |
+| Plasmo                   | Abstracts extension boilerplate; supports React, HMR, and MV3 out of the box           |
+| Shared config packages   | Single source of truth for ESLint and TypeScript rules across all apps                 |
+| Strict TypeScript        | `strict: true` + `noImplicitAny` + unused-variable warnings catch bugs at compile time |
+| Headless Modal system    | Replaces browser-native `alert`/`confirm`/`prompt` with accessible, styled components  |
+| Project-first navigation | `/projects` as a dedicated route surfaces RBAC management as a first-class feature     |
 
 ---
 

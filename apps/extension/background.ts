@@ -1,4 +1,6 @@
-export {};
+import { Storage } from '@plasmohq/storage';
+
+const storage = new Storage();
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 
@@ -15,6 +17,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.action === 'GET_ACTIVE_TAB') {
     handleGetActiveTab(sendResponse);
+    return true;
+  }
+
+  if (message.action === 'FETCH_PROJECTS') {
+    handleFetchProjects(sendResponse);
     return true;
   }
 
@@ -84,4 +91,37 @@ async function handleGetActiveTab(
 async function getActiveTab(): Promise<chrome.tabs.Tab | undefined> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab;
+}
+
+async function handleFetchProjects(
+  sendResponse: (response: { success: boolean; projects?: any[]; error?: string }) => void,
+) {
+  try {
+    const apiKey = await storage.get('tracker_api_key');
+    if (!apiKey) {
+      await storage.set('projects', []);
+      sendResponse({ success: false, error: 'No API key' });
+      return;
+    }
+    const apiUrl = process.env.PLASMO_PUBLIC_API_URL || 'http://localhost:3001';
+    const res = await fetch(`${apiUrl}/api/projects`, {
+      headers: {
+        'X-API-Key': apiKey,
+      },
+    });
+    if (!res.ok) {
+      await storage.set('projects', []);
+      if (res.status === 403) {
+        sendResponse({ success: true, projects: [] });
+        return;
+      }
+      throw new Error(`Fetch failed: ${res.status}`);
+    }
+    const projects = await res.json();
+    await storage.set('projects', projects);
+    sendResponse({ success: true, projects });
+  } catch (error) {
+    await storage.set('projects', []);
+    sendResponse({ success: false, error: error instanceof Error ? error.message : 'Fetch failed' });
+  }
 }

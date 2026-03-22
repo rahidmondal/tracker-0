@@ -54,9 +54,7 @@ export function ChangePassword() {
         })
         .catch((err: unknown) => {
           setFormState('error');
-          setMessage(
-            err instanceof ApiError ? err.message : 'Something went wrong. Please try again.',
-          );
+          setMessage(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
         });
     },
     [currentPassword, newPassword, confirmPassword, clearAuth],
@@ -77,8 +75,8 @@ export function ChangePassword() {
       {/* Body */}
       <div className="p-6">
         <p className="text-sm text-muted-foreground mb-6">
-          Choose a strong password of at least 10 characters. You will be logged out immediately
-          after a successful change.
+          Choose a strong password of at least 10 characters. You will be logged out immediately after a successful
+          change.
         </p>
 
         {/* Feedback banners */}
@@ -95,12 +93,7 @@ export function ChangePassword() {
           </div>
         )}
 
-        <form
-          id="change-password-form"
-          className="space-y-4 max-w-sm"
-          onSubmit={handleSubmit}
-          autoComplete="off"
-        >
+        <form id="change-password-form" className="space-y-4 max-w-sm" onSubmit={handleSubmit} autoComplete="off">
           {/* Current Password */}
           <div className="space-y-1.5">
             <label htmlFor="current-password" className="text-sm font-medium text-foreground">
@@ -123,7 +116,9 @@ export function ChangePassword() {
               <button
                 type="button"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                onClick={() => { setShowCurrentPassword(!showCurrentPassword); }}
+                onClick={() => {
+                  setShowCurrentPassword(!showCurrentPassword);
+                }}
                 aria-label={showCurrentPassword ? 'Hide password' : 'Show password'}
               >
                 {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -153,7 +148,9 @@ export function ChangePassword() {
               <button
                 type="button"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                onClick={() => { setShowNewPassword(!showNewPassword); }}
+                onClick={() => {
+                  setShowNewPassword(!showNewPassword);
+                }}
                 aria-label={showNewPassword ? 'Hide password' : 'Show password'}
               >
                 {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -183,7 +180,9 @@ export function ChangePassword() {
               <button
                 type="button"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                onClick={() => { setShowConfirmPassword(!showConfirmPassword); }}
+                onClick={() => {
+                  setShowConfirmPassword(!showConfirmPassword);
+                }}
                 aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
               >
                 {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}

@@ -177,12 +177,12 @@ export function authRouter(db: Db): Router {
       const updateResult = await users.updateOne({ _id: user._id }, { $set: { password: hashedPassword } });
 
       if (updateResult.modifiedCount !== 1) {
-        console.error(`[auth]: Failed to update password for user ${user._id}`);
+        console.error(`[auth]: Failed to update password for user ${String(user._id)}`);
         res.status(500).json({ error: 'Failed to update password' });
         return;
       }
 
-      console.info(`[auth]: Password updated successfully for user ${user._id}`);
+      console.info(`[auth]: Password updated successfully for user ${String(user._id)}`);
       res.status(200).json({ message: 'Password changed successfully. Please log in again.' });
       return;
     } catch (error) {
