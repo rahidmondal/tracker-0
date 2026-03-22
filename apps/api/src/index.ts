@@ -8,6 +8,7 @@ import { createAuthMiddleware } from './middleware/auth.middleware.js';
 import { apiKeysRouter } from './routes/api-keys.js';
 import { authRouter } from './routes/auth.js';
 import { bugsRouter } from './routes/bugs.js';
+import { projectsRouter } from './routes/projects.js';
 
 dotenv.config();
 
@@ -43,6 +44,7 @@ async function startServer() {
     app.use('/api/bugs', bugsRouter(db, bucket));
     app.use('/api/auth', authRouter(db));
     app.use('/api/settings/keys', apiKeysRouter(db));
+    app.use('/api/projects', projectsRouter(db));
 
     // ─── GET /api/attachments/:id — Serve GridFS files ────────────
     app.get('/api/attachments/:id', requireAuth, async (req: Request, res: Response) => {
