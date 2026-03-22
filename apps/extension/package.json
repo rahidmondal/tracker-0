@@ -29,14 +29,14 @@
   },
   "manifest": {
     "host_permissions": [
-      "https://*/*",
-      "http://*/*"
+      "<all_urls>"
     ],
     "permissions": [
       "activeTab",
       "sidePanel",
       "tabCapture",
-      "scripting"
+      "scripting",
+      "debugger"
     ],
     "side_panel": {
       "default_path": "sidepanel.html"

@@ -108,40 +108,16 @@ function SidePanel() {
     [sendToBackground],
   );
 
-  const handleScreenshot = useCallback(async () => {
-    clearError();
-    try {
-      const response = await sendToBackground({ action: 'CAPTURE_SCREENSHOT' });
-      if (!response?.success) {
-        throw new Error(response?.error || 'Screenshot failed');
-      }
-      setCapture(prev => ({ ...prev, screenshotDataUrl: response.dataUrl }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Screenshot capture failed');
-    }
-  }, [sendToBackground, clearError]);
-
   const startRecording = useCallback(async () => {
     clearError();
     try {
-      const response = await sendToBackground({ action: 'START_TAB_CAPTURE' });
-      if (!response?.success || !response.streamId) {
-        throw new Error(response?.error || 'Failed to start tab capture');
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          mandatory: {
-            chromeMediaSource: 'tab',
-            chromeMediaSourceId: response.streamId,
-          },
-        } as any,
+      // 1. Request capture directly from the side panel DOM.
+      // 'displaySurface: "browser"' tells the picker to default to selecting a tab.
+      const stream = await navigator.mediaDevices.getDisplayMedia({
         video: {
-          mandatory: {
-            chromeMediaSource: 'tab',
-            chromeMediaSourceId: response.streamId,
-          },
+          displaySurface: 'browser',
         } as any,
+        audio: true,
       });
 
       chunksRef.current = [];
@@ -188,11 +164,17 @@ function SidePanel() {
       recordingTimerRef.current = setInterval(() => {
         setRecordingSeconds(prev => prev + 1);
       }, 1000);
+
+      // Handle the user clicking "Stop sharing" natively in the Chrome banner
+      stream.getVideoTracks()[0].onended = () => {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+          mediaRecorderRef.current.stop();
+        }
+      };
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start recording. Permission may have been denied.');
     }
-  }, [sendToBackground, clearError]);
-
+  }, [clearError]);
   const stopRecording = useCallback(() => {
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state !== 'inactive') {
@@ -219,44 +201,80 @@ function SidePanel() {
     clearError();
     const newState = !isConsoleCapturing;
     try {
-      await sendToContent({
-        action: 'TOGGLE_CONSOLE_CAPTURE',
-        enabled: newState,
+      const activeTabRes = await sendToBackground({ action: 'GET_ACTIVE_TAB' });
+      if (!activeTabRes?.success || !activeTabRes.tabId) {
+        throw new Error('No active tab found');
+      }
+      
+      const response = await sendToBackground({
+        action: newState ? 'START_DEBUGGER' : 'STOP_DEBUGGER',
+        tabId: activeTabRes.tabId,
       });
+      
+      if (!response?.success) {
+        const errStr = response?.error || '';
+        if (newState && (errStr.includes('Cannot attach to this target') || errStr.includes('debugger'))) {
+          throw new Error('Close Chrome DevTools to enable capture.');
+        }
+        throw new Error(errStr || `Failed to ${newState ? 'start' : 'stop'} debugger`);
+      }
       setIsConsoleCapturing(newState);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to toggle console capture');
     }
-  }, [isConsoleCapturing, sendToContent, clearError]);
+  }, [isConsoleCapturing, sendToBackground, clearError]);
+
+  const handleScreenshot = useCallback(async () => {
+    clearError();
+    try {
+      const response = await sendToBackground({ action: 'CAPTURE_SCREENSHOT' });
+      if (!response?.success || !response.dataUrl) {
+        throw new Error(response?.error || 'Failed to capture screenshot');
+      }
+      setCapture(prev => ({ ...prev, screenshotDataUrl: response.dataUrl }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to capture screenshot');
+    }
+  }, [sendToBackground, clearError]);
 
   const openReview = useCallback(async () => {
     clearError();
     try {
-      // Start console capture if not already capturing
-      if (!isConsoleCapturing) {
+      const activeTabRes = await sendToBackground({ action: 'GET_ACTIVE_TAB' });
+      const tabId = activeTabRes?.tabId;
+
+      if (!isConsoleCapturing && tabId) {
         try {
-          await sendToContent({
-            action: 'TOGGLE_CONSOLE_CAPTURE',
-            enabled: true,
-          });
+          await sendToBackground({ action: 'START_DEBUGGER', tabId });
           setIsConsoleCapturing(true);
-        } catch {
-          // Non-critical if console capture fails to start
-        }
+        } catch { }
       }
 
       const pageData = await sendToContent({ action: 'GET_PAGE_DATA' });
+      
+      let debugLogs = { consoleLogs: [], networkLogs: [] };
+      if (tabId) {
+        try {
+           const logRes = await sendToBackground({ action: 'GET_DEBUGGER_LOGS', tabId });
+           if (logRes?.success) debugLogs = logRes as any;
+        } catch {}
+      }
+
       setCapture(prev => ({
         ...prev,
         location: pageData.location,
-        context: pageData.context,
+        context: {
+          ...pageData.context,
+          consoleLogs: debugLogs.consoleLogs || [],
+          networkLogs: debugLogs.networkLogs || [],
+        },
         reproductionSteps: pageData.reproductionSteps || [],
       }));
       setView('review');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to collect page data');
     }
-  }, [sendToContent, clearError, isConsoleCapturing]);
+  }, [sendToContent, sendToBackground, clearError, isConsoleCapturing]);
 
   const removeStep = useCallback((index: number) => {
     setCapture(prev => ({
@@ -298,6 +316,7 @@ function SidePanel() {
         },
         context: capture.context || {
           consoleLogs: [],
+          networkLogs: [],
           userAgent: navigator.userAgent,
           screenSize: { width: screen.width, height: screen.height },
         },
@@ -547,17 +566,21 @@ function SidePanel() {
             </div>
           )}
 
-          {/* Console Logs */}
-          {capture.context && capture.context.consoleLogs.length > 0 && (
+          {/* Developer Logs */}
+          {capture.context && (capture.context.consoleLogs.length > 0 || (capture.context.networkLogs && capture.context.networkLogs.length > 0)) && (
             <div>
-              <span className="section-heading">Console ({capture.context.consoleLogs.length})</span>
-              <div className="console-list">
-                {capture.context.consoleLogs.map((entry, i) => (
-                  <div key={i} className={`console-entry ${entry.level}`}>
-                    [{entry.level}] {entry.message}
-                  </div>
-                ))}
-              </div>
+              <span className="section-heading">
+                Developer Logs (Console: {capture.context.consoleLogs.length} | Network: {capture.context.networkLogs?.length || 0})
+              </span>
+              {capture.context.consoleLogs.length > 0 && (
+                <div className="console-list mt-2">
+                  {capture.context.consoleLogs.map((entry, i) => (
+                    <div key={i} className={`console-entry ${entry.level}`}>
+                      [{entry.level}] {entry.message}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

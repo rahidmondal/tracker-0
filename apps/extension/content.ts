@@ -5,166 +5,13 @@ export const config: PlasmoCSConfig = {
   all_frames: false,
 };
 
-interface ConsoleEntry {
-  level: string;
-  message: string;
-  timestamp: string;
-}
-
 const MAX_STEPS = 15;
-const MAX_CONSOLE_ENTRIES = 20;
 const DUPLICATE_THRESHOLD_MS = 300;
 
 let recordedSteps: string[] = [];
-let consoleLogs: ConsoleEntry[] = [];
 let isStepRecording = false;
-let isConsoleCapturing = false;
 let lastStepTime = 0;
 let lastStepText = '';
-
-const CHANNEL_KEY = crypto.randomUUID();
-const VALID_LEVELS = new Set(['log', 'warn', 'error']);
-
-function injectPageConsoleCapture() {
-  try {
-    const scriptCode = `
-      (function() {
-        const CHANNEL_KEY = '${CHANNEL_KEY}';
-        const injectedFlag = Symbol.for('__tracker0_' + CHANNEL_KEY);
-        if (window[injectedFlag]) return;
-        window[injectedFlag] = true;
-
-        const originalConsole = {
-          log: console.log.bind(console),
-          warn: console.warn.bind(console),
-          error: console.error.bind(console),
-        };
-
-        function wrap(level, original) {
-          return function(...args) {
-            original(...args);
-            try {
-              const message = args.map(function(arg) {
-                if (typeof arg === 'string') return arg;
-                try { return JSON.stringify(arg); }
-                catch(e) { return String(arg); }
-              }).join(' ');
-
-              window.postMessage({
-                source: 'tracker-0-console-capture',
-                key: CHANNEL_KEY,
-                level: level,
-                message: message.slice(0, 500),
-                timestamp: new Date().toISOString(),
-              }, window.location.origin);
-            } catch(e) { /* swallow serialization errors */ }
-          };
-        }
-
-        window.addEventListener('message', function(e) {
-          if (e.origin !== window.location.origin) return;
-          if (e.data && e.data.source === 'tracker-0-console-control' && e.data.key === CHANNEL_KEY) {
-            if (e.data.action === 'start') {
-              console.log = wrap('log', originalConsole.log);
-              console.warn = wrap('warn', originalConsole.warn);
-              console.error = wrap('error', originalConsole.error);
-            } else if (e.data.action === 'stop') {
-              console.log = originalConsole.log;
-              console.warn = originalConsole.warn;
-              console.error = originalConsole.error;
-            }
-          }
-        });
-      })();
-    `;
-
-    // Try different injection methods
-    injectViaDataUrl(scriptCode) || injectViaFunction(scriptCode) || fallbackInlineScript(scriptCode);
-  } catch (error) {
-    console.warn('[tracker-0] Failed to inject console capture:', error);
-  }
-}
-
-function injectViaDataUrl(scriptCode: string): boolean {
-  try {
-    const script = document.createElement('script');
-    const blob = new Blob([scriptCode], { type: 'application/javascript' });
-    const url = URL.createObjectURL(blob);
-    script.src = url;
-    script.onload = () => URL.revokeObjectURL(url);
-    script.onerror = () => URL.revokeObjectURL(url);
-    (document.head || document.documentElement).appendChild(script);
-    script.remove();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function injectViaFunction(scriptCode: string): boolean {
-  try {
-    const script = document.createElement('script');
-    script.textContent = `(${function () {
-      const code = arguments[0];
-      const func = new Function(code);
-      func();
-    }.toString()})(${JSON.stringify(scriptCode)});`;
-    (document.head || document.documentElement).appendChild(script);
-    script.remove();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function fallbackInlineScript(scriptCode: string): boolean {
-  try {
-    const script = document.createElement('script');
-    script.textContent = scriptCode;
-    (document.head || document.documentElement).appendChild(script);
-    script.remove();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-window.addEventListener('message', event => {
-  if (event.origin !== window.location.origin) return;
-  if (
-    event.data?.source === 'tracker-0-console-capture' &&
-    event.data.key === CHANNEL_KEY &&
-    typeof event.data.message === 'string' &&
-    typeof event.data.timestamp === 'string' &&
-    VALID_LEVELS.has(event.data.level)
-  ) {
-    consoleLogs.push({
-      level: event.data.level,
-      message: event.data.message.slice(0, 500),
-      timestamp: event.data.timestamp,
-    });
-    if (consoleLogs.length > MAX_CONSOLE_ENTRIES) {
-      consoleLogs.shift();
-    }
-  }
-});
-
-injectPageConsoleCapture();
-
-function startConsoleCapture() {
-  if (isConsoleCapturing) return;
-  isConsoleCapturing = true;
-  window.postMessage(
-    { source: 'tracker-0-console-control', key: CHANNEL_KEY, action: 'start' },
-    window.location.origin,
-  );
-}
-
-function stopConsoleCapture() {
-  if (!isConsoleCapturing) return;
-  isConsoleCapturing = false;
-  window.postMessage({ source: 'tracker-0-console-control', key: CHANNEL_KEY, action: 'stop' }, window.location.origin);
-}
 
 function getElementDescriptor(el: HTMLElement): string {
   const tag = el.tagName.toLowerCase();
@@ -286,7 +133,6 @@ function getPageMetadata() {
       href: window.location.href,
     },
     context: {
-      consoleLogs: [...consoleLogs],
       userAgent: navigator.userAgent,
       screenSize: {
         width: window.screen.width,
@@ -304,22 +150,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       sendResponse({ success: true, isStepRecording });
       break;
 
-    case 'TOGGLE_CONSOLE_CAPTURE':
-      if (message.enabled) {
-        startConsoleCapture();
-      } else {
-        stopConsoleCapture();
-      }
-      sendResponse({ success: true, isConsoleCapturing });
-      break;
-
     case 'GET_PAGE_DATA':
       sendResponse(getPageMetadata());
       break;
 
     case 'CLEAR_DATA':
       recordedSteps = [];
-      consoleLogs = [];
       sendResponse({ success: true });
       break;
 
