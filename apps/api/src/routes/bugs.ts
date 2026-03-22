@@ -382,7 +382,23 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
         updateFields.status = payload.status;
       }
 
-      if (Object.keys(updateFields).length === 0) {
+      // Handle assignees separately (array of user ID strings)
+      let assigneeObjectIds: ObjectId[] | undefined;
+      if (payload.assignees !== undefined) {
+        if (!Array.isArray(payload.assignees)) {
+          res.status(400).json({ error: 'Assignees must be an array' });
+          return;
+        }
+        const ids = payload.assignees as unknown[];
+        const invalid = ids.find(id => typeof id !== 'string' || !ObjectId.isValid(id));
+        if (invalid) {
+          res.status(400).json({ error: 'All assignee IDs must be valid ObjectId strings' });
+          return;
+        }
+        assigneeObjectIds = ids.map(id => new ObjectId(id as string));
+      }
+
+      if (Object.keys(updateFields).length === 0 && assigneeObjectIds === undefined) {
         res.status(400).json({ error: 'No valid fields to update' });
         return;
       }
@@ -421,9 +437,14 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
         return;
       }
 
+      const $setPayload: Record<string, unknown> = { ...updateFields };
+      if (assigneeObjectIds !== undefined) {
+        $setPayload.assignees = assigneeObjectIds;
+      }
+
       const result = await bugsCollection.findOneAndUpdate(
         { bugId: req.params.bugId },
-        { $set: updateFields },
+        { $set: $setPayload },
         { returnDocument: 'after' },
       );
 

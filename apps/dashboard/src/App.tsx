@@ -1,4 +1,15 @@
-import { Bug, Home as HomeIcon, LogOut, Menu, Moon, Settings as SettingsIcon, Sun, WifiOff, X } from 'lucide-react';
+import {
+  Bug,
+  FolderGit2,
+  Home as HomeIcon,
+  LogOut,
+  Menu,
+  Moon,
+  Settings as SettingsIcon,
+  Sun,
+  WifiOff,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -10,6 +21,7 @@ import { Home } from './pages/Home';
 import { Landing } from './pages/Landing';
 import { Login } from './pages/Login';
 import { ProjectSettings } from './pages/ProjectSettings';
+import { Projects } from './pages/Projects';
 import { Register } from './pages/Register';
 import { Settings } from './pages/Settings';
 import { useAuthStore } from './store/auth';
@@ -43,7 +55,7 @@ function DashboardLayout() {
       {/* ── Row: sidebar + main ──────────────────────────────────────── */}
       <div className="flex flex-1 overflow-hidden relative">
         {/* ── Mobile Header ────────────────────────────────────────────── */}
-        <div className="md:hidden flex items-center justify-between p-4 border-b border-border absolute top-0 w-full bg-background z-20">
+        <div className="md:hidden flex items-center justify-between p-4 border-b border-border absolute top-0 w-full bg-background z-40">
           <div className="flex items-center gap-2">
             <img src="/icon.png" alt="Tracker-0 Logo" className="w-8 h-8 rounded" />
             <h1 className="font-bold text-lg">Tracker-0</h1>
@@ -60,7 +72,7 @@ function DashboardLayout() {
 
         {/* ── Sidebar ──────────────────────────────────────────────────── */}
         <aside
-          className={`fixed inset-y-0 left-0 z-10 flex flex-col w-64 border-r border-border bg-card transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0 ${isSidebarOpen ? 'translate-x-0 pt-16' : '-translate-x-full pt-16'} md:pt-0`}
+          className={`fixed inset-y-0 left-0 z-30 flex flex-col w-64 border-r border-border bg-card transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0 ${isSidebarOpen ? 'translate-x-0 pt-16' : '-translate-x-full pt-16'} md:pt-0`}
         >
           <Link
             to="/home"
@@ -102,6 +114,20 @@ function DashboardLayout() {
             >
               <Bug size={18} />
               Bug Reports
+            </NavLink>
+
+            <NavLink
+              to="/projects"
+              id="nav-projects"
+              onClick={() => {
+                setIsSidebarOpen(false);
+              }}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'}`
+              }
+            >
+              <FolderGit2 size={18} />
+              Projects
             </NavLink>
           </nav>
 
@@ -151,7 +177,7 @@ function DashboardLayout() {
         {/* Mobile Overlay */}
         {isSidebarOpen && (
           <div
-            className="fixed inset-0 bg-background/80 backdrop-blur-sm z-0 md:hidden"
+            className="fixed inset-0 bg-background/80 backdrop-blur-sm z-20 md:hidden"
             onClick={() => {
               setIsSidebarOpen(false);
             }}
@@ -197,6 +223,7 @@ export const App = () => {
           <Route path="/bugs" element={<BugList />} />
           <Route path="/bugs/:bugId" element={<BugDetail />} />
           <Route path="/home" element={<Home />} />
+          <Route path="/projects" element={<Projects />} />
           <Route path="/projects/:projectId/settings" element={<ProjectSettings />} />
           <Route path="/settings" element={<Settings />} />
         </Route>

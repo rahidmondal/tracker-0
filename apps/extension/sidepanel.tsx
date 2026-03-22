@@ -331,6 +331,11 @@ function SidePanel() {
 
       if (!response.ok) {
         const text = await response.text();
+        if (response.status === 403) {
+          throw new Error('API key lacks permission to submit bugs. Make sure the key has the bugs:write scope.');
+        } else if (response.status === 401) {
+          throw new Error('Invalid or expired API key. Please update it in Settings.');
+        }
         throw new Error(`Submit failed (${response.status}): ${text}`);
       }
 

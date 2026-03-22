@@ -1,11 +1,10 @@
 import type { Bug as BugType } from '@tracker-0/shared';
 import { motion } from 'framer-motion';
-import { Bug, CheckCircle2, CircleDot, Clock, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Bug, CheckCircle2, CircleDot, Clock, FolderGit2, Loader2, ShieldCheck } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { createProject, fetchBugs, fetchProjects, ProjectDetailed } from '../lib/api';
-import { FolderGit2, Settings } from 'lucide-react';
+import { fetchBugs, fetchProjects } from '../lib/api';
 
 export function Home() {
   const [stats, setStats] = useState({
@@ -16,29 +15,8 @@ export function Home() {
     closed: 0,
   });
   const [recentBugs, setRecentBugs] = useState<BugType[]>([]);
-  const [projects, setProjects] = useState<ProjectDetailed[]>([]);
+  const [projectCount, setProjectCount] = useState(0);
   const [loading, setLoading] = useState(true);
-
-  // Create Project State
-  const [isCreatingProject, setIsCreatingProject] = useState(false);
-  const [newProjectName, setNewProjectName] = useState('');
-  const [createProjectStatus, setCreateProjectStatus] = useState<'idle' | 'loading' | 'error'>('idle');
-
-  const handleCreateProject = async (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    if (!newProjectName.trim()) return;
-    setCreateProjectStatus('loading');
-    try {
-      const proj = await createProject({ name: newProjectName.trim() });
-      setProjects(prev => [proj, ...prev]);
-      setNewProjectName('');
-      setIsCreatingProject(false);
-      setCreateProjectStatus('idle');
-    } catch (err: unknown) {
-      console.error('Failed to create project', err);
-      setCreateProjectStatus('error');
-    }
-  };
 
   useEffect(() => {
     Promise.all([fetchBugs(), fetchProjects()])
@@ -60,7 +38,7 @@ export function Home() {
         // Get 5 most recent bugs
         const sorted = [...bugs].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setRecentBugs(sorted.slice(0, 5));
-        setProjects(projs);
+        setProjectCount(projs.length);
       })
       .catch(console.error)
       .finally(() => {
@@ -290,119 +268,31 @@ export function Home() {
         </motion.div>
       </div>
 
-      {/* Projects Overview */}
+      {/* Projects Summary */}
       <motion.div
         variants={itemVariants}
-        className="bg-card border border-border rounded-2xl shadow-sm p-6 lg:p-8 mt-8"
+        className="bg-card border border-border rounded-2xl shadow-sm p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
       >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
-          <div className="flex flex-col">
-            <h3 className="text-lg font-bold flex items-center gap-2">
-              <FolderGit2 size={18} className="text-muted-foreground" /> Your Projects
+        <div className="flex items-center gap-4">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+            <FolderGit2 size={20} />
+          </div>
+          <div>
+            <h3 className="text-base font-bold">
+              {loading ? <Loader2 className="animate-spin inline" size={14} /> : projectCount} Project
+              {projectCount !== 1 ? 's' : ''}
             </h3>
-            <p className="text-sm text-muted-foreground mt-1">Workspaces you have access to.</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Manage domains, members, and settings</p>
           </div>
-          <button
-            onClick={() => { setIsCreatingProject(true); }}
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2 shrink-0"
-            disabled={isCreatingProject}
-          >
-            + New Project
-          </button>
         </div>
-
-        {isCreatingProject && (
-          <motion.form
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6 p-4 border border-border rounded-xl bg-secondary/20 flex flex-col sm:flex-row gap-3 items-start sm:items-center"
-            onSubmit={handleCreateProject}
-          >
-            <div className="flex-1 w-full">
-              <input
-                type="text"
-                autoFocus
-                placeholder="Project Name..."
-                value={newProjectName}
-                onChange={e => { setNewProjectName(e.target.value); }}
-                disabled={createProjectStatus === 'loading'}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-              />
-              {createProjectStatus === 'error' && (
-                <p className="text-xs text-destructive mt-1">Failed to create project. Please try again.</p>
-              )}
-            </div>
-            <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-              <button
-                type="submit"
-                disabled={!newProjectName.trim() || createProjectStatus === 'loading'}
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 whitespace-nowrap w-full sm:w-auto"
-              >
-                {createProjectStatus === 'loading' ? <Loader2 size={16} className="animate-spin mr-2" /> : null}
-                Create
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsCreatingProject(false);
-                  setCreateProjectStatus('idle');
-                  setNewProjectName('');
-                }}
-                disabled={createProjectStatus === 'loading'}
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 w-full sm:w-auto"
-              >
-                Cancel
-              </button>
-            </div>
-          </motion.form>
-        )}
-
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="h-24 bg-secondary/20 rounded-lg animate-pulse" />
-            ))}
-          </div>
-        ) : projects.length === 0 ? (
-          <div className="h-40 flex flex-col items-center justify-center text-center gap-2 text-muted-foreground border border-dashed border-border rounded-xl">
-            <FolderGit2 size={24} className="opacity-20" />
-            <p className="text-xs">No projects found. Create a project in the API to get started.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {projects.map(proj => (
-              <div
-                key={proj._id}
-                className="border border-border rounded-xl p-5 flex flex-col hover:bg-secondary/10 transition-colors"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="font-bold text-foreground truncate mr-2" title={proj.name}>
-                    {proj.name}
-                  </h4>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase ${
-                      proj.role === 'owner'
-                        ? 'bg-purple-500/10 text-purple-600'
-                        : proj.role === 'editor'
-                          ? 'bg-blue-500/10 text-blue-600'
-                          : 'bg-secondary text-muted-foreground'
-                    }`}
-                  >
-                    {proj.role}
-                  </span>
-                </div>
-                <div className="mt-auto flex items-center justify-end border-t border-border pt-3">
-                  <Link
-                    to={`/projects/${proj._id}/settings`}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    <Settings size={14} /> Settings
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <Link
+          to="/projects"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 transition-colors shrink-0"
+          id="go-to-projects-link"
+        >
+          Manage Projects
+          <ArrowRight size={16} />
+        </Link>
       </motion.div>
     </motion.div>
   );

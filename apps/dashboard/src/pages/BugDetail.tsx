@@ -26,6 +26,7 @@ import {
   fetchProjectDetails,
 } from '../lib/api';
 import { useNetworkStore } from '../store/network';
+import { ConfirmModal } from '../components/Modal';
 
 // ─── Toast ─────────────────────────────────────────────────────
 interface Toast {
@@ -52,80 +53,6 @@ function ToastContainer({ toasts }: { toasts: Toast[] }) {
           {t.message}
         </div>
       ))}
-    </div>
-  );
-}
-
-// ─── Confirm Dialog ────────────────────────────────────────────
-function ConfirmDialog({
-  title,
-  message,
-  onConfirm,
-  onCancel,
-}: {
-  title: string;
-  message: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const cancelRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    cancelRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
-    };
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [onCancel]);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm"
-      onClick={onCancel}
-    >
-      <div
-        className="bg-card w-full max-w-lg rounded-xl border border-border shadow-lg p-6 flex flex-col gap-4"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
-        aria-describedby="confirm-dialog-message"
-        onClick={e => {
-          e.stopPropagation();
-        }}
-      >
-        <div className="flex flex-col gap-2 text-left">
-          <h3 id="confirm-dialog-title" className="text-lg font-semibold leading-none tracking-tight">
-            {title}
-          </h3>
-          <p id="confirm-dialog-message" className="text-sm text-muted-foreground">
-            {message}
-          </p>
-        </div>
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-2">
-          <button
-            ref={cancelRef}
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
-            onClick={onCancel}
-            id="cancel-delete-btn"
-          >
-            Cancel
-          </button>
-          <button
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 bg-destructive text-destructive-foreground hover:bg-destructive/90 h-10 px-4 py-2"
-            onClick={onConfirm}
-            id="confirm-delete-btn"
-          >
-            <Trash2 size={16} className="mr-2" />
-            Delete
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -376,9 +303,11 @@ export function BugDetail() {
       <ToastContainer toasts={toasts} />
 
       {showDelete && (
-        <ConfirmDialog
+        <ConfirmModal
           title="Delete Bug Report"
           message={`Are you sure you want to delete ${bug.bugId}? This will also delete all associated screenshots and recordings. This action cannot be undone.`}
+          confirmLabel="Delete"
+          destructive
           onConfirm={() => void handleDelete()}
           onCancel={() => {
             setShowDelete(false);

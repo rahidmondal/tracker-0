@@ -207,12 +207,28 @@ function GenerateForm({ onGenerated, isOffline }: GenerateFormProps) {
             maxLength={64}
           />
           <div className="flex gap-4">
-            <label className="flex items-center gap-2 text-sm opacity-70 cursor-not-allowed" title="This scope is required for the extension to capture bugs.">
-              <input type="checkbox" checked={true} disabled={true} className="rounded border-input text-primary focus:ring-primary" />
+            <label
+              className="flex items-center gap-2 text-sm opacity-70 cursor-not-allowed"
+              title="This scope is required for the extension to capture bugs."
+            >
+              <input
+                type="checkbox"
+                checked={true}
+                disabled={true}
+                className="rounded border-input text-primary focus:ring-primary"
+              />
               bugs:write <span className="text-xs text-muted-foreground">(required)</span>
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={scopes.includes('projects:read')} onChange={() => { toggleScope('projects:read'); }} disabled={status === 'loading' || isOffline} className="rounded border-input text-primary focus:ring-primary" />
+              <input
+                type="checkbox"
+                checked={scopes.includes('projects:read')}
+                onChange={() => {
+                  toggleScope('projects:read');
+                }}
+                disabled={status === 'loading' || isOffline}
+                className="rounded border-input text-primary focus:ring-primary"
+              />
               projects:read
             </label>
           </div>

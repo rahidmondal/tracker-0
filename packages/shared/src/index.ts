@@ -78,6 +78,8 @@ export interface UpdateBugPayload {
   title?: string;
   description?: string;
   status?: BugStatus;
+  /** Array of user ObjectId strings */
+  assignees?: string[];
 }
 
 export const userRegistrationSchema = z.object({

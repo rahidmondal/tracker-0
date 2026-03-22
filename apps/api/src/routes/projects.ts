@@ -171,7 +171,14 @@ export function projectsRouter(db: Db): Router {
             },
           },
         ])
-        .toArray()) as { _id: ObjectId; userId: ObjectId; role: string; createdAt: string; name?: string; email: string }[];
+        .toArray()) as {
+        _id: ObjectId;
+        userId: ObjectId;
+        role: string;
+        createdAt: string;
+        name?: string;
+        email: string;
+      }[];
 
       const callerMembership = projectMemberships.find(m => String(m.userId) === String(req.user?._id));
 
@@ -299,7 +306,9 @@ export function projectsRouter(db: Db): Router {
       // Verify no bugs associated with this project
       const bugsCount = await db.collection('bugs').countDocuments({ projectId: projectIdObj });
       if (bugsCount > 0) {
-        res.status(400).json({ error: 'Cannot delete project because it has existing bugs. Move or delete them first.' });
+        res
+          .status(400)
+          .json({ error: 'Cannot delete project because it has existing bugs. Move or delete them first.' });
         return;
       }
 

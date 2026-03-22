@@ -1,7 +1,62 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Globe, Loader2, Plus, Shield, Trash2, Users, AlertTriangle } from 'lucide-react';
-import { ApiError, fetchProjectDetails, inviteMember, ProjectDetailed, removeMember, updateDomains, deleteProject } from '../lib/api';
+import {
+  ApiError,
+  fetchProjectDetails,
+  inviteMember,
+  ProjectDetailed,
+  removeMember,
+  updateDomains,
+  deleteProject,
+} from '../lib/api';
+import { ConfirmModal, DangerInputModal } from '../components/Modal';
+
+// ─── Toast ────────────────────────────────────────────────────────
+interface Toast {
+  id: number;
+  type: 'success' | 'error';
+  message: string;
+}
+let toastIdPs = 0;
+function useToasts() {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const add = (type: 'success' | 'error', message: string) => {
+    const id = ++toastIdPs;
+    setToasts(prev => [...prev, { id, type, message }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 3500);
+  };
+  return { toasts, add };
+}
+
+function ToastContainer({ toasts }: { toasts: Toast[] }) {
+  if (toasts.length === 0) return null;
+  return (
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+      {toasts.map(t => (
+        <div
+          key={t.id}
+          className={`px-4 py-3 rounded-md shadow-lg border text-sm font-medium flex items-center gap-2 pointer-events-auto ${
+            t.type === 'success'
+              ? 'bg-green-50 text-green-800 border-green-200 dark:bg-green-900/40 dark:text-green-300 dark:border-green-800'
+              : 'bg-destructive/10 text-destructive border-destructive/20'
+          }`}
+        >
+          {t.message}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Modal state ──────────────────────────────────────────────────
+type ModalState =
+  | { type: 'remove-domain'; domain: string }
+  | { type: 'remove-member'; memberId: string; memberName: string }
+  | { type: 'delete-project' }
+  | null;
 
 export function ProjectSettings() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -9,6 +64,7 @@ export function ProjectSettings() {
   const [project, setProject] = useState<ProjectDetailed | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const { toasts, add: addToast } = useToasts();
 
   const [newDomain, setNewDomain] = useState('');
   const [savingDomain, setSavingDomain] = useState(false);
@@ -17,6 +73,32 @@ export function ProjectSettings() {
   const [inviteRole, setInviteRole] = useState<'editor' | 'viewer'>('viewer');
   const [inviting, setInviting] = useState(false);
   const [inviteMessage, setInviteMessage] = useState('');
+
+  const [modalState, setModalState] = useState<ModalState>(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [savingRoles, setSavingRoles] = useState<Set<string>>(new Set());
+
+  const closeModal = () => {
+    setModalState(null);
+  };
+
+  const handleChangeRole = async (memberId: string, memberEmail: string, newRole: 'editor' | 'viewer') => {
+    if (!projectId) return;
+    setSavingRoles(prev => new Set([...prev, memberId]));
+    try {
+      await inviteMember(projectId, { email: memberEmail, role: newRole });
+      addToast('success', 'Role updated.');
+      loadProject();
+    } catch (err) {
+      addToast('error', err instanceof ApiError ? err.message : 'Error updating role');
+    } finally {
+      setSavingRoles(prev => {
+        const next = new Set(prev);
+        next.delete(memberId);
+        return next;
+      });
+    }
+  };
 
   const loadProject = () => {
     if (!projectId) return;
@@ -45,21 +127,27 @@ export function ProjectSettings() {
       await updateDomains(projectId, updatedDomains);
       setProject({ ...project, authorizedDomains: updatedDomains });
       setNewDomain('');
+      addToast('success', 'Domain added.');
     } catch (err) {
-      alert(err instanceof ApiError ? err.message : 'Error adding domain');
+      addToast('error', err instanceof ApiError ? err.message : 'Error adding domain');
     } finally {
       setSavingDomain(false);
     }
   };
 
-  const handleRemoveDomain = async (domain: string) => {
-    if (!project || !projectId || !window.confirm(`Remove ${domain}?`)) return;
+  const confirmRemoveDomain = async () => {
+    if (modalState?.type !== 'remove-domain' || !project || !projectId) return;
+    setModalLoading(true);
     try {
-      const updatedDomains = project.authorizedDomains.filter(d => d !== domain);
+      const updatedDomains = project.authorizedDomains.filter(d => d !== modalState.domain);
       await updateDomains(projectId, updatedDomains);
       setProject({ ...project, authorizedDomains: updatedDomains });
+      addToast('success', 'Domain removed.');
     } catch (err) {
-      alert(err instanceof ApiError ? err.message : 'Error removing domain');
+      addToast('error', err instanceof ApiError ? err.message : 'Error removing domain');
+    } finally {
+      setModalLoading(false);
+      closeModal();
     }
   };
 
@@ -74,40 +162,44 @@ export function ProjectSettings() {
         res.template ? 'User not found. Give them this message: ' + res.template : 'Member updated successfully!',
       );
       setInviteEmail('');
-      loadProject(); // Reload to see new member
+      loadProject();
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        // We know our API sends 404 with a string template if missing
-        // Typically error responses are wrapped by ApiError
         setInviteMessage('User not found. They must sign up first.');
       } else {
-        alert(err instanceof ApiError ? err.message : 'Error inviting member');
+        addToast('error', err instanceof ApiError ? err.message : 'Error inviting member');
       }
     } finally {
       setInviting(false);
     }
   };
 
-  const handleRemoveMember = async (memberId: string, memberName: string) => {
-    if (!projectId || !window.confirm(`Remove ${memberName} from the project?`)) return;
+  const confirmRemoveMember = async () => {
+    if (modalState?.type !== 'remove-member' || !projectId) return;
+    setModalLoading(true);
     try {
-      await removeMember(projectId, memberId);
+      await removeMember(projectId, modalState.memberId);
+      addToast('success', `${modalState.memberName} removed from project.`);
       loadProject();
     } catch (err) {
-      alert(err instanceof ApiError ? err.message : 'Error removing member');
+      addToast('error', err instanceof ApiError ? err.message : 'Error removing member');
+    } finally {
+      setModalLoading(false);
+      closeModal();
     }
   };
 
-  const handleDeleteProject = async () => {
-    if (!project || !projectId) return;
-    const confirmName = window.prompt(`DANGER: Are you sure you want to delete "${project.name}"?\nThis action cannot be undone and requires the project to have ZERO bugs.\n\nPlease type "${project.name}" to confirm:`);
-    if (confirmName !== project.name) return;
-    
+  const confirmDeleteProject = async () => {
+    if (!projectId) return;
+    setModalLoading(true);
     try {
       await deleteProject(projectId);
-      void navigate('/home');
+      closeModal();
+      void navigate('/projects');
     } catch (err) {
-      alert(err instanceof ApiError ? err.message : 'Error deleting project');
+      addToast('error', err instanceof ApiError ? err.message : 'Error deleting project');
+      setModalLoading(false);
+      closeModal();
     }
   };
 
@@ -127,9 +219,46 @@ export function ProjectSettings() {
 
   return (
     <div className="space-y-8 pb-12 w-full text-left max-w-4xl mx-auto">
+      <ToastContainer toasts={toasts} />
+
+      {/* ── Modals ─────────────────────────────────────────── */}
+      {modalState?.type === 'remove-domain' && (
+        <ConfirmModal
+          title="Remove Domain"
+          message={`Remove "${modalState.domain}" from authorized domains? The extension will stop routing bugs from this origin.`}
+          confirmLabel="Remove"
+          destructive
+          loading={modalLoading}
+          onConfirm={() => void confirmRemoveDomain()}
+          onCancel={closeModal}
+        />
+      )}
+      {modalState?.type === 'remove-member' && (
+        <ConfirmModal
+          title="Remove Member"
+          message={`Remove ${modalState.memberName} from this project? They will lose access immediately.`}
+          confirmLabel="Remove Member"
+          destructive
+          loading={modalLoading}
+          onConfirm={() => void confirmRemoveMember()}
+          onCancel={closeModal}
+        />
+      )}
+      {modalState?.type === 'delete-project' && (
+        <DangerInputModal
+          title="Delete Project"
+          message={`This action permanently deletes "${project.name}" and all its memberships. The project must have zero bugs. This cannot be undone.`}
+          confirmMatch={project.name}
+          confirmLabel="Delete Project"
+          loading={modalLoading}
+          onConfirm={() => void confirmDeleteProject()}
+          onCancel={closeModal}
+        />
+      )}
+
       <div className="flex items-center gap-4 border-b border-border pb-4">
         <Link
-          to="/home"
+          to="/projects"
           className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-secondary hover:text-foreground h-9 w-9 text-muted-foreground"
         >
           <ArrowLeft size={18} />
@@ -162,7 +291,9 @@ export function ProjectSettings() {
                   <span className="text-sm font-mono text-foreground">{domain}</span>
                   {isOwner && (
                     <button
-                      onClick={() => handleRemoveDomain(domain)}
+                      onClick={() => {
+                        setModalState({ type: 'remove-domain', domain });
+                      }}
                       className="text-destructive hover:bg-destructive/10 p-1.5 rounded-md transition-colors"
                       title="Remove domain"
                     >
@@ -225,18 +356,50 @@ export function ProjectSettings() {
                     <span className="text-sm font-medium text-foreground">{member.name ?? member.email}</span>
                     {member.name && <span className="text-xs text-muted-foreground">{member.email}</span>}
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`text-xs font-semibold px-2 py-1 rounded-md uppercase tracking-wider ${member.role === 'owner' ? 'bg-purple-500/10 text-purple-600' : member.role === 'editor' ? 'bg-blue-500/10 text-blue-600' : 'bg-secondary text-muted-foreground'}`}
-                    >
-                      {member.role === 'owner' && <Shield size={12} className="inline mr-1" />}
-                      {member.role}
-                    </span>
+                  <div className="flex items-center gap-2">
+                    {isOwner && member.role !== 'owner' ? (
+                      <div className="relative flex items-center gap-1">
+                        {savingRoles.has(member.userId) ? (
+                          <Loader2 size={14} className="animate-spin text-muted-foreground" />
+                        ) : null}
+                        <select
+                          value={member.role}
+                          onChange={e => {
+                            void handleChangeRole(
+                              member.userId,
+                              member.email,
+                              e.target.value as 'editor' | 'viewer',
+                            );
+                          }}
+                          disabled={savingRoles.has(member.userId)}
+                          className="h-8 rounded-md border border-input bg-background px-2 py-1 text-xs font-semibold ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
+                          title="Change member role"
+                          aria-label={`Role for ${member.name ?? member.email}`}
+                        >
+                          <option value="editor">Editor</option>
+                          <option value="viewer">Viewer</option>
+                        </select>
+                      </div>
+                    ) : (
+                      <span
+                        className={`text-xs font-semibold px-2 py-1 rounded-md uppercase tracking-wider flex items-center gap-1 ${member.role === 'owner' ? 'bg-purple-500/10 text-purple-600' : member.role === 'editor' ? 'bg-blue-500/10 text-blue-600' : 'bg-secondary text-muted-foreground'}`}
+                      >
+                        {member.role === 'owner' && <Shield size={12} />}
+                        {member.role}
+                      </span>
+                    )}
                     {isOwner && member.role !== 'owner' && (
                       <button
-                        onClick={() => handleRemoveMember(member.userId, member.name ?? member.email)}
+                        onClick={() => {
+                          setModalState({
+                            type: 'remove-member',
+                            memberId: member.userId,
+                            memberName: member.name ?? member.email,
+                          });
+                        }}
                         className="text-destructive hover:bg-destructive/10 p-1.5 rounded-md transition-colors"
                         title="Remove member"
+                        disabled={savingRoles.has(member.userId)}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -305,12 +468,16 @@ export function ProjectSettings() {
             <div>
               <p className="font-medium">Delete Project</p>
               <p className="text-sm opacity-80 mt-1 max-w-sm">
-                Permanently delete this project and all its memberships. You can only delete a project if it has no active or archived bugs.
+                Permanently delete this project and all its memberships. You can only delete a project if it has no
+                active or archived bugs.
               </p>
             </div>
             <button
-              onClick={handleDeleteProject}
+              onClick={() => {
+                setModalState({ type: 'delete-project' });
+              }}
               className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-destructive text-destructive-foreground hover:bg-destructive/90 h-10 px-4 py-2 shrink-0 border border-destructive"
+              id="delete-project-btn"
             >
               Delete Project
             </button>
