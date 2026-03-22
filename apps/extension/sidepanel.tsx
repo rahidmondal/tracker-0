@@ -108,40 +108,16 @@ function SidePanel() {
     [sendToBackground],
   );
 
-  const handleScreenshot = useCallback(async () => {
-    clearError();
-    try {
-      const response = await sendToBackground({ action: 'CAPTURE_SCREENSHOT' });
-      if (!response?.success) {
-        throw new Error(response?.error || 'Screenshot failed');
-      }
-      setCapture(prev => ({ ...prev, screenshotDataUrl: response.dataUrl }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Screenshot capture failed');
-    }
-  }, [sendToBackground, clearError]);
-
   const startRecording = useCallback(async () => {
     clearError();
     try {
-      const response = await sendToBackground({ action: 'START_TAB_CAPTURE' });
-      if (!response?.success || !response.streamId) {
-        throw new Error(response?.error || 'Failed to start tab capture');
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          mandatory: {
-            chromeMediaSource: 'tab',
-            chromeMediaSourceId: response.streamId,
-          },
-        } as any,
+      // 1. Request capture directly from the side panel DOM.
+      // 'displaySurface: "browser"' tells the picker to default to selecting a tab.
+      const stream = await navigator.mediaDevices.getDisplayMedia({
         video: {
-          mandatory: {
-            chromeMediaSource: 'tab',
-            chromeMediaSourceId: response.streamId,
-          },
+          displaySurface: 'browser',
         } as any,
+        audio: true,
       });
 
       chunksRef.current = [];
@@ -188,11 +164,17 @@ function SidePanel() {
       recordingTimerRef.current = setInterval(() => {
         setRecordingSeconds(prev => prev + 1);
       }, 1000);
+
+      // Handle the user clicking "Stop sharing" natively in the Chrome banner
+      stream.getVideoTracks()[0].onended = () => {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+          mediaRecorderRef.current.stop();
+        }
+      };
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start recording. Permission may have been denied.');
     }
-  }, [sendToBackground, clearError]);
-
+  }, [clearError]);
   const stopRecording = useCallback(() => {
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state !== 'inactive') {
@@ -228,6 +210,19 @@ function SidePanel() {
       setError(err instanceof Error ? err.message : 'Failed to toggle console capture');
     }
   }, [isConsoleCapturing, sendToContent, clearError]);
+
+  const handleScreenshot = useCallback(async () => {
+    clearError();
+    try {
+      const response = await sendToBackground({ action: 'CAPTURE_SCREENSHOT' });
+      if (!response?.success || !response.dataUrl) {
+        throw new Error(response?.error || 'Failed to capture screenshot');
+      }
+      setCapture(prev => ({ ...prev, screenshotDataUrl: response.dataUrl }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to capture screenshot');
+    }
+  }, [sendToBackground, clearError]);
 
   const openReview = useCallback(async () => {
     clearError();
