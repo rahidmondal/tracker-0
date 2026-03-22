@@ -35,11 +35,17 @@ export function apiKeysRouter(db: Db): Router {
         res.status(401).json({ error: 'Unauthorized' });
         return;
       }
-      const { name } = req.body as { name?: string };
+      const { name, scopes } = req.body as { name?: string; scopes?: string[] };
 
       if (!name?.trim()) {
         res.status(400).json({ error: 'Key name is required' });
         return;
+      }
+
+      let validScopes = ['bugs:write'];
+      if (Array.isArray(scopes)) {
+        validScopes = scopes.filter(s => typeof s === 'string');
+        if (validScopes.length === 0) validScopes = ['bugs:write'];
       }
 
       const rawKey = generateRawKey();
@@ -49,7 +55,7 @@ export function apiKeysRouter(db: Db): Router {
         user_id: req.user._id,
         key_hash: keyHash,
         name: name.trim(),
-        scopes: ['bug:create'],
+        scopes: validScopes,
         is_active: true,
         created_at: new Date(),
       };

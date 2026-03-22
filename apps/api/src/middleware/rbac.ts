@@ -31,8 +31,13 @@ export function createProjectRoleMiddleware(db: Db) {
         let projectIdRaw: unknown = extReq.params.projectId;
         projectIdRaw ??= extReq.query.projectId;
         if (!projectIdRaw && payloadBody) projectIdRaw = payloadBody.projectId;
-        const projectIdStr = typeof projectIdRaw === 'string' ? projectIdRaw : (Array.isArray(projectIdRaw) && typeof projectIdRaw[0] === 'string' ? projectIdRaw[0] : null);
-        
+        const projectIdStr =
+          typeof projectIdRaw === 'string'
+            ? projectIdRaw
+            : Array.isArray(projectIdRaw) && typeof projectIdRaw[0] === 'string'
+              ? projectIdRaw[0]
+              : null;
+
         if (!projectIdStr || typeof projectIdStr !== 'string' || !ObjectId.isValid(projectIdStr)) {
           res.status(400).json({ error: 'Project ID is required and must be a valid ObjectId' });
           return;

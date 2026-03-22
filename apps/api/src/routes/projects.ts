@@ -2,6 +2,8 @@ import { Router, Response } from 'express';
 import { Db, ObjectId } from 'mongodb';
 import { z, type Project, type Membership } from '@tracker-0/shared';
 import { AuthRequest, createAuthMiddleware } from '../middleware/auth.middleware.js';
+import { ApiKeyRequest, createApiKeyMiddleware } from '../middleware/api-key.js';
+import type { NextFunction, Request } from 'express';
 
 const createProjectSchema = z.object({
   name: z.string().min(1, 'Project name is required').max(100),
@@ -14,17 +16,37 @@ export function projectsRouter(db: Db): Router {
   const projects = db.collection<Project<ObjectId>>('projects');
   const memberships = db.collection<Membership<ObjectId>>('memberships');
 
+  const requireApiKey = createApiKeyMiddleware(db);
+  const requireAuthOrApiKey = (req: Request, res: Response, next: NextFunction) => {
+    if (req.get('x-api-key')) {
+      return requireApiKey(req, res, next);
+    }
+    return requireAuth(req, res, next);
+  };
+
   // ─── GET /api/projects — List all projects for user ───────────────
-  router.get('/', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  router.get('/', requireAuthOrApiKey, async (req: AuthRequest & ApiKeyRequest, res: Response): Promise<void> => {
     try {
-      const userId = req.user?._id;
+      const isApiKey = Boolean(req.reporterId);
+      const userId = req.user?._id ?? (req.reporterId ? new ObjectId(req.reporterId) : undefined);
+
       if (!userId) {
         res.status(401).json({ error: 'Unauthorized' });
         return;
       }
 
+      if (isApiKey && !req.apiScopes?.includes('projects:read')) {
+        res.status(403).json({ error: 'Forbidden: Missing projects:read scope' });
+        return;
+      }
+
       // Find all memberships for this user
-      const userMemberships = await memberships.find({ userId }).toArray();
+      const query: { userId: ObjectId; role?: { $in: ('owner' | 'editor' | 'viewer')[] } } = { userId };
+      if (isApiKey) {
+        query.role = { $in: ['owner', 'editor'] };
+      }
+
+      const userMemberships = await memberships.find(query).toArray();
       const projectIds = userMemberships.map(m => m.projectId);
 
       if (projectIds.length === 0) {

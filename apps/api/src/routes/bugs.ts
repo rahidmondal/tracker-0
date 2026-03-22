@@ -187,6 +187,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
 
       // New routing logic
       let finalProjectId: string | undefined;
+      let finalProjectName: string | undefined;
 
       if (bugData.projectId) {
         // Verify 'editor' permissions
@@ -200,6 +201,10 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
           return;
         }
         finalProjectId = bugData.projectId as string;
+        const proj = await db.collection<Project<ObjectId>>('projects').findOne({ _id: new ObjectId(finalProjectId) });
+        if (proj) {
+          finalProjectName = proj.name;
+        }
       } else {
         // Match domain
         const origin = bugData.location?.origin;
@@ -222,6 +227,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
             });
             if (matchingProject) {
               finalProjectId = matchingProject._id.toString();
+              finalProjectName = matchingProject.name;
             }
           }
         }
@@ -230,6 +236,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
           // Fallback to General using project.util.ts
           const defaultProject = await getOrCreateDefaultProject(db, userId);
           finalProjectId = defaultProject._id.toString();
+          finalProjectName = defaultProject.name;
         }
       }
 
@@ -258,6 +265,8 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
       res.status(201).json({
         bugId,
         _id: result.insertedId,
+        projectId: finalProjectId,
+        projectName: finalProjectName ?? 'Unknown Project',
       });
     } catch (error) {
       console.error('[bugs]: Failed to create bug report', error);
