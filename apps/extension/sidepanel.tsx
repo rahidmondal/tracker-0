@@ -201,15 +201,28 @@ function SidePanel() {
     clearError();
     const newState = !isConsoleCapturing;
     try {
-      await sendToContent({
-        action: 'TOGGLE_CONSOLE_CAPTURE',
-        enabled: newState,
+      const activeTabRes = await sendToBackground({ action: 'GET_ACTIVE_TAB' });
+      if (!activeTabRes?.success || !activeTabRes.tabId) {
+        throw new Error('No active tab found');
+      }
+      
+      const response = await sendToBackground({
+        action: newState ? 'START_DEBUGGER' : 'STOP_DEBUGGER',
+        tabId: activeTabRes.tabId,
       });
+      
+      if (!response?.success) {
+        const errStr = response?.error || '';
+        if (newState && (errStr.includes('Cannot attach to this target') || errStr.includes('debugger'))) {
+          throw new Error('Close Chrome DevTools to enable capture.');
+        }
+        throw new Error(errStr || `Failed to ${newState ? 'start' : 'stop'} debugger`);
+      }
       setIsConsoleCapturing(newState);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to toggle console capture');
     }
-  }, [isConsoleCapturing, sendToContent, clearError]);
+  }, [isConsoleCapturing, sendToBackground, clearError]);
 
   const handleScreenshot = useCallback(async () => {
     clearError();
@@ -227,31 +240,41 @@ function SidePanel() {
   const openReview = useCallback(async () => {
     clearError();
     try {
-      // Start console capture if not already capturing
-      if (!isConsoleCapturing) {
+      const activeTabRes = await sendToBackground({ action: 'GET_ACTIVE_TAB' });
+      const tabId = activeTabRes?.tabId;
+
+      if (!isConsoleCapturing && tabId) {
         try {
-          await sendToContent({
-            action: 'TOGGLE_CONSOLE_CAPTURE',
-            enabled: true,
-          });
+          await sendToBackground({ action: 'START_DEBUGGER', tabId });
           setIsConsoleCapturing(true);
-        } catch {
-          // Non-critical if console capture fails to start
-        }
+        } catch { }
       }
 
       const pageData = await sendToContent({ action: 'GET_PAGE_DATA' });
+      
+      let debugLogs = { consoleLogs: [], networkLogs: [] };
+      if (tabId) {
+        try {
+           const logRes = await sendToBackground({ action: 'GET_DEBUGGER_LOGS', tabId });
+           if (logRes?.success) debugLogs = logRes as any;
+        } catch {}
+      }
+
       setCapture(prev => ({
         ...prev,
         location: pageData.location,
-        context: pageData.context,
+        context: {
+          ...pageData.context,
+          consoleLogs: debugLogs.consoleLogs || [],
+          networkLogs: debugLogs.networkLogs || [],
+        },
         reproductionSteps: pageData.reproductionSteps || [],
       }));
       setView('review');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to collect page data');
     }
-  }, [sendToContent, clearError, isConsoleCapturing]);
+  }, [sendToContent, sendToBackground, clearError, isConsoleCapturing]);
 
   const removeStep = useCallback((index: number) => {
     setCapture(prev => ({
@@ -293,6 +316,7 @@ function SidePanel() {
         },
         context: capture.context || {
           consoleLogs: [],
+          networkLogs: [],
           userAgent: navigator.userAgent,
           screenSize: { width: screen.width, height: screen.height },
         },
@@ -542,17 +566,21 @@ function SidePanel() {
             </div>
           )}
 
-          {/* Console Logs */}
-          {capture.context && capture.context.consoleLogs.length > 0 && (
+          {/* Developer Logs */}
+          {capture.context && (capture.context.consoleLogs.length > 0 || (capture.context.networkLogs && capture.context.networkLogs.length > 0)) && (
             <div>
-              <span className="section-heading">Console ({capture.context.consoleLogs.length})</span>
-              <div className="console-list">
-                {capture.context.consoleLogs.map((entry, i) => (
-                  <div key={i} className={`console-entry ${entry.level}`}>
-                    [{entry.level}] {entry.message}
-                  </div>
-                ))}
-              </div>
+              <span className="section-heading">
+                Developer Logs (Console: {capture.context.consoleLogs.length} | Network: {capture.context.networkLogs?.length || 0})
+              </span>
+              {capture.context.consoleLogs.length > 0 && (
+                <div className="console-list mt-2">
+                  {capture.context.consoleLogs.map((entry, i) => (
+                    <div key={i} className={`console-entry ${entry.level}`}>
+                      [{entry.level}] {entry.message}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

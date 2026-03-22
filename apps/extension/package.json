@@ -35,7 +35,8 @@
       "activeTab",
       "sidePanel",
       "tabCapture",
-      "scripting"
+      "scripting",
+      "debugger"
     ],
     "side_panel": {
       "default_path": "sidepanel.html"

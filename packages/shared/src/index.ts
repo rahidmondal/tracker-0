@@ -26,8 +26,23 @@ export interface BugLocation {
   href: string;
 }
 
+export interface ConsoleLog {
+  level: string;
+  message: string;
+  timestamp: string;
+}
+
+export interface NetworkLog {
+  method: string;
+  url: string;
+  status: number;
+  duration: number;
+  timestamp: string;
+}
+
 export interface BugContext {
-  consoleLogs: Array<{ level: string; message: string; timestamp: string }>;
+  consoleLogs: ConsoleLog[];
+  networkLogs: NetworkLog[];
   userAgent: string;
   screenSize: { width: number; height: number };
 }
