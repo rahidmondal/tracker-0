@@ -33,8 +33,15 @@ export async function initializeDatabase(db: Db) {
   await safeCreateIndex(user, { email: 1 }, { unique: true });
   await safeCreateIndex(user, { apiKey: 1 }, { unique: true, sparse: true });
 
+  const projects = db.collection('projects');
+  await safeCreateIndex(projects, { ownerId: 1, name: 1 }, { unique: true });
+
+  const memberships = db.collection('memberships');
+  await safeCreateIndex(memberships, { projectId: 1, userId: 1 }, {});
+
   const bugs = db.collection('bugs');
   await safeCreateIndex(bugs, { bugId: 1 }, { unique: true });
+  await safeCreateIndex(bugs, { projectId: 1 }, {});
   await safeCreateIndex(bugs, { reporterId: 1 }, {});
   await safeCreateIndex(bugs, { status: 1 }, {});
 

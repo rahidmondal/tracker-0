@@ -241,7 +241,9 @@ export function BugDetail() {
     try {
       await deleteBug(bugId);
       addToast('success', `Deleted ${bugId}`);
-      deleteTimer.current = setTimeout(() => { void navigate('/bugs'); }, 500);
+      deleteTimer.current = setTimeout(() => {
+        void navigate('/bugs');
+      }, 500);
     } catch (err) {
       addToast('error', err instanceof ApiError ? err.message : 'Failed to delete');
     }

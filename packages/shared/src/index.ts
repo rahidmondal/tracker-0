@@ -3,6 +3,22 @@ export { z };
 
 export type BugStatus = 'open' | 'in-progress' | 'resolved' | 'closed';
 
+export interface Project<T = any> {
+  _id: T;
+  name: string;
+  ownerId: T;
+  authorizedDomains: string[];
+  createdAt: string;
+}
+
+export interface Membership<T = any> {
+  _id: T;
+  projectId: T;
+  userId: T;
+  role: 'owner' | 'editor' | 'viewer';
+  createdAt: string;
+}
+
 export interface BugLocation {
   origin: string;
   pathname: string;
@@ -19,6 +35,7 @@ export interface BugContext {
 export interface Bug<T = any> {
   _id: T;
   bugId: string; // Human-readable (e.g., TRK-101)
+  projectId: T;
   title: string;
   description: string;
   location: BugLocation;

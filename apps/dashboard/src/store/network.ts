@@ -7,7 +7,9 @@ interface NetworkState {
 
 export const useNetworkStore = create<NetworkState>()(set => ({
   isOffline: !navigator.onLine,
-  _setOffline: (offline: boolean) => { set({ isOffline: offline }); },
+  _setOffline: (offline: boolean) => {
+    set({ isOffline: offline });
+  },
 }));
 
 let _listenersAttached = false;
@@ -17,6 +19,10 @@ export function initNetworkListeners() {
   _listenersAttached = true;
 
   const setOffline = useNetworkStore.getState()._setOffline;
-  window.addEventListener('offline', () => { setOffline(true); });
-  window.addEventListener('online', () => { setOffline(false); });
+  window.addEventListener('offline', () => {
+    setOffline(true);
+  });
+  window.addEventListener('online', () => {
+    setOffline(false);
+  });
 }

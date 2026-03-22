@@ -20,14 +20,11 @@ export function Home() {
   useEffect(() => {
     fetchBugs()
       .then(bugs => {
-        const counts = bugs.reduce<Record<string, number | undefined>>(
-          (acc, bug) => {
-            const status = bug.status.replace('_', '-');
-            acc[status] = (acc[status] ?? 0) + 1;
-            return acc;
-          },
-          {},
-        );
+        const counts = bugs.reduce<Record<string, number | undefined>>((acc, bug) => {
+          const status = bug.status.replace('_', '-');
+          acc[status] = (acc[status] ?? 0) + 1;
+          return acc;
+        }, {});
 
         setStats({
           total: bugs.length,

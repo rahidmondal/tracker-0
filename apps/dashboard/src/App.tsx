@@ -41,7 +41,6 @@ function DashboardLayout() {
 
       {/* ── Row: sidebar + main ──────────────────────────────────────── */}
       <div className="flex flex-1 overflow-hidden relative">
-
         {/* ── Mobile Header ────────────────────────────────────────────── */}
         <div className="md:hidden flex items-center justify-between p-4 border-b border-border absolute top-0 w-full bg-background z-20">
           <div className="flex items-center gap-2">
@@ -172,7 +171,6 @@ function DashboardLayout() {
     </div>
   );
 }
-
 
 export const App = () => {
   const theme = useThemeStore(state => state.theme);
