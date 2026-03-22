@@ -9,6 +9,7 @@ import { BugList } from './pages/BugList';
 import { Home } from './pages/Home';
 import { Landing } from './pages/Landing';
 import { Login } from './pages/Login';
+import { ProjectSettings } from './pages/ProjectSettings';
 import { Register } from './pages/Register';
 import { Settings } from './pages/Settings';
 import { useAuthStore } from './store/auth';
@@ -196,6 +197,7 @@ export const App = () => {
           <Route path="/bugs" element={<BugList />} />
           <Route path="/bugs/:bugId" element={<BugDetail />} />
           <Route path="/home" element={<Home />} />
+          <Route path="/projects/:projectId/settings" element={<ProjectSettings />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
       </Route>

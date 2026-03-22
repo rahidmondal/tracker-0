@@ -31,7 +31,11 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   const requireAuth = createAuthMiddleware(db);
   const requireApiKey = createApiKeyMiddleware(db);
 
-  const getReporterPipeline = (match?: object): Record<string, unknown>[] => {
+  const getReporterPipeline = (
+    currentUserIdObj: ObjectId | undefined,
+    currentUserIdStr: string | undefined,
+    match?: object,
+  ): Record<string, unknown>[] => {
     const pipeline: Record<string, unknown>[] = [];
     if (match) pipeline.push({ $match: match });
     pipeline.push(
@@ -77,7 +81,69 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
           reporterName: { $toString: { $ifNull: ['$reporter.name', '$reporterId'] } },
         },
       },
-      { $project: { reporter: 0, reporterObjectId: 0 } },
+      {
+        $lookup: {
+          from: 'projects',
+          localField: 'projectId',
+          foreignField: '_id',
+          as: 'projectDoc',
+        },
+      },
+      { $unwind: { path: '$projectDoc', preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: 'memberships',
+          let: { pId: '$projectId' },
+          pipeline: currentUserIdObj
+            ? [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [{ $eq: ['$projectId', '$$pId'] }, { $eq: ['$userId', currentUserIdObj] }],
+                    },
+                  },
+                },
+              ]
+            : [{ $match: { _id: null } }],
+          as: 'userMem',
+        },
+      },
+      { $unwind: { path: '$userMem', preserveNullAndEmptyArrays: true } },
+      {
+        $addFields: {
+          projectName: '$projectDoc.name',
+          permissions: {
+            canEdit: {
+              $or: [
+                { $in: ['$userMem.role', ['owner', 'editor']] },
+                { $eq: [{ $toString: '$reporterId' }, currentUserIdStr] },
+                {
+                  $in: [
+                    currentUserIdObj,
+                    {
+                      $map: {
+                        input: { $ifNull: ['$assignees', []] },
+                        as: 'a',
+                        in: {
+                          $cond: {
+                            if: { $eq: [{ $type: '$$a' }, 'string'] },
+                            then: { $toObjectId: '$$a' },
+                            else: '$$a',
+                          },
+                        },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            canDelete: {
+              $eq: ['$userMem.role', 'owner'],
+            },
+          },
+        },
+      },
+      { $project: { reporter: 0, reporterObjectId: 0, projectDoc: 0, userMem: 0 } },
     );
     return pipeline;
   };
@@ -93,7 +159,9 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
       const memberships = await db.collection<Membership<ObjectId>>('memberships').find({ userId }).toArray();
       const projectIds = memberships.map((m: Membership<ObjectId>) => m.projectId);
 
-      const bugs = await bugsCollection.aggregate(getReporterPipeline({ projectId: { $in: projectIds } })).toArray();
+      const bugs = await bugsCollection
+        .aggregate(getReporterPipeline(userId, userId.toString(), { projectId: { $in: projectIds } }))
+        .toArray();
       res.json(bugs);
     } catch (error) {
       console.error('[bugs]: Failed to fetch bugs', error);
@@ -114,7 +182,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
 
       const bugArray = await bugsCollection
         .aggregate(
-          getReporterPipeline({
+          getReporterPipeline(userId, userId.toString(), {
             bugId: req.params.bugId,
             projectId: { $in: projectIds },
           }),
@@ -190,11 +258,11 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
       let finalProjectName: string | undefined;
 
       if (bugData.projectId) {
-        // Verify 'editor' permissions
+        // Verify member permissions (owner/editor/viewer all allowed)
         const membership = await db.collection<Membership<ObjectId>>('memberships').findOne({
           projectId: new ObjectId(bugData.projectId as string),
           userId: new ObjectId(userId),
-          role: { $in: ['owner', 'editor'] },
+          role: { $in: ['owner', 'editor', 'viewer'] },
         });
         if (!membership) {
           res.status(403).json({ error: 'Forbidden: You do not have editor access to the specified project.' });
@@ -210,12 +278,12 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
         const origin = bugData.location?.origin;
 
         if (origin) {
-          // Find all projects where user is owner or editor
+          // Find all projects where user is owner, editor, or viewer
           const userMemberships = await db
             .collection<Membership<ObjectId>>('memberships')
             .find({
               userId: new ObjectId(userId),
-              role: { $in: ['owner', 'editor'] },
+              role: { $in: ['owner', 'editor', 'viewer'] },
             })
             .toArray();
 
@@ -255,6 +323,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
         attachments,
         reporterId: userId,
         status: 'open',
+        assignees: [],
         createdAt: new Date().toISOString(),
       };
 
@@ -275,7 +344,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
   });
 
   // ─── PUT /api/bugs/:bugId — Update a bug ─────────────────────────
-  router.put('/:bugId', requireAuth, async (req, res) => {
+  router.put('/:bugId', requireAuth, async (req: AuthRequest, res) => {
     try {
       const payload = req.body as UpdateBugPayload;
       const updateFields: Record<string, string> = {};
@@ -318,6 +387,40 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
         return;
       }
 
+      const bug = (await bugsCollection.findOne({ bugId: req.params.bugId })) as unknown as Bug | null;
+      if (!bug) {
+        res.status(404).json({ error: 'Bug not found' });
+        return;
+      }
+
+      const userIdObj = req.user?._id;
+      if (!userIdObj) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return;
+      }
+      const userIdStr = userIdObj.toString();
+
+      // Check edit permissions manually
+      let canEdit = false;
+      if (String(bug.reporterId) === userIdStr) {
+        canEdit = true;
+      } else if (bug.assignees?.some((a: unknown) => String(a) === userIdStr)) {
+        canEdit = true;
+      } else if (bug.projectId) {
+        const membership = await db.collection<Membership<ObjectId>>('memberships').findOne({
+          projectId: new ObjectId(bug.projectId as string),
+          userId: userIdObj,
+        });
+        if (membership && (membership.role === 'owner' || membership.role === 'editor')) {
+          canEdit = true;
+        }
+      }
+
+      if (!canEdit) {
+        res.status(403).json({ error: 'Forbidden: You do not have permission to edit this bug.' });
+        return;
+      }
+
       const result = await bugsCollection.findOneAndUpdate(
         { bugId: req.params.bugId },
         { $set: updateFields },
@@ -330,7 +433,9 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
       }
 
       // Fetch the updated bug with reporter name
-      const bugArray = await bugsCollection.aggregate(getReporterPipeline({ bugId: req.params.bugId })).toArray();
+      const bugArray = await bugsCollection
+        .aggregate(getReporterPipeline(req.user?._id, req.user?._id.toString(), { bugId: req.params.bugId }))
+        .toArray();
 
       console.info(`[bugs]: Updated bug ${String(req.params.bugId)}`);
       res.json(bugArray[0]);
@@ -355,20 +460,16 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
         return;
       }
 
-      const isReporter = String(bug.reporterId) === String(userId);
-      let isOwner = false;
+      const isOwner = bug.projectId
+        ? await db.collection<Membership<ObjectId>>('memberships').findOne({
+            projectId: new ObjectId(bug.projectId as string),
+            userId: userId,
+            role: 'owner',
+          })
+        : false;
 
-      if (!isReporter && bug.projectId) {
-        const mem = await db.collection<Membership<ObjectId>>('memberships').findOne({
-          projectId: new ObjectId(bug.projectId as string),
-          userId: userId,
-          role: 'owner',
-        });
-        isOwner = Boolean(mem);
-      }
-
-      if (!isReporter && !isOwner) {
-        res.status(403).json({ error: 'Forbidden: You must be the reporter or a project owner to delete this bug.' });
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: You must be a project owner to delete this bug.' });
         return;
       }
 
@@ -396,6 +497,73 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
       res.json({ message: `Bug ${String(req.params.bugId)} deleted` });
     } catch (error) {
       console.error('[bugs]: Failed to delete bug', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  // ─── PUT /api/bugs/:bugId/move — Move a bug to another project ──
+  router.put('/:bugId/move', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { projectId: targetProjectId } = req.body as { projectId: string };
+      if (!targetProjectId || !ObjectId.isValid(targetProjectId)) {
+        res.status(400).json({ error: 'Valid target projectId is required' });
+        return;
+      }
+
+      const bug = (await bugsCollection.findOne({ bugId: req.params.bugId })) as unknown as Bug | null;
+      if (!bug) {
+        res.status(404).json({ error: 'Bug not found' });
+        return;
+      }
+
+      const userIdObj = req.user?._id;
+      if (!userIdObj) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return;
+      }
+
+      // Must be owner of current project
+      const sourceMembership = bug.projectId
+        ? await db.collection<Membership<ObjectId>>('memberships').findOne({
+            projectId: new ObjectId(bug.projectId as string),
+            userId: userIdObj,
+            role: 'owner',
+          })
+        : null;
+
+      if (!sourceMembership) {
+        res
+          .status(403)
+          .json({ error: 'Forbidden: You must be a project owner of the current project to move this bug.' });
+        return;
+      }
+
+      // Must be owner or editor of target project
+      const targetMembership = await db.collection<Membership<ObjectId>>('memberships').findOne({
+        projectId: new ObjectId(targetProjectId),
+        userId: userIdObj,
+        role: { $in: ['owner', 'editor'] },
+      });
+
+      if (!targetMembership) {
+        res
+          .status(403)
+          .json({ error: 'Forbidden: You must be an owner or editor of the target project to move a bug there.' });
+        return;
+      }
+
+      await bugsCollection.updateOne(
+        { bugId: req.params.bugId },
+        { $set: { projectId: new ObjectId(targetProjectId) } },
+      );
+
+      const updatedBugArr = await bugsCollection
+        .aggregate(getReporterPipeline(userIdObj, userIdObj.toString(), { bugId: req.params.bugId }))
+        .toArray();
+
+      res.json(updatedBugArr[0]);
+    } catch (error) {
+      console.error('[bugs]: Failed to move bug', error);
       res.status(500).json({ error: 'Internal server error' });
     }
   });

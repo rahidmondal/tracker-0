@@ -41,6 +41,12 @@ export interface Bug<T = any> {
   location: BugLocation;
   context: BugContext;
   reproductionSteps: string[];
+  assignees?: T[];
+  permissions?: {
+    canEdit: boolean;
+    canDelete: boolean;
+  };
+  projectName?: string;
   attachments: {
     screenshotId?: T; // GridFS file reference
     recordingId?: T; // GridFS file reference

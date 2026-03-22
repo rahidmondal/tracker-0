@@ -10,11 +10,21 @@ import {
   Save,
   Terminal,
   Trash2,
+  Users,
   Video,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ApiError, deleteBug, fetchAttachmentBlobUrl, fetchBug, updateBug } from '../lib/api';
+import {
+  ApiError,
+  deleteBug,
+  fetchAttachmentBlobUrl,
+  fetchBug,
+  updateBug,
+  fetchProjects,
+  ProjectDetailed,
+  fetchProjectDetails,
+} from '../lib/api';
 import { useNetworkStore } from '../store/network';
 
 // ─── Toast ─────────────────────────────────────────────────────
@@ -165,6 +175,15 @@ export function BugDetail() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const isOffline = useNetworkStore(state => state.isOffline);
 
+  // Moving Bugs
+  const [projectsList, setProjectsList] = useState<ProjectDetailed[]>([]);
+  const [moving, setMoving] = useState(false);
+  const [selectedTargetProject, setSelectedTargetProject] = useState<string>('');
+
+  // Assignees
+  const [projectMembers, setProjectMembers] = useState<ProjectDetailed['members']>([]);
+  const [assignees, setAssignees] = useState<string[]>([]);
+
   // Attachment blob URLs
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
   const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
@@ -203,6 +222,26 @@ export function BugDetail() {
           setTitle(data.title);
           setDescription(data.description);
           setStatus(data.status);
+          setAssignees(data.assignees?.map(String) ?? []);
+
+          if (data.projectId) {
+            fetchProjectDetails(String(data.projectId))
+              .then(proj => {
+                if (isMounted) setProjectMembers(proj.members ?? []);
+              })
+              .catch(console.error);
+          }
+
+          if (data.permissions?.canDelete) {
+            // Fetch potential target projects where user is owner or editor
+            fetchProjects()
+              .then(projs => {
+                if (isMounted) {
+                  setProjectsList(projs.filter(p => ['owner', 'editor'].includes(p.role)));
+                }
+              })
+              .catch(console.error);
+          }
         }
       })
       .catch((err: unknown) => {
@@ -218,20 +257,47 @@ export function BugDetail() {
 
   useEffect(() => {
     if (!bug) return;
-    setDirty(title !== bug.title || description !== bug.description || status !== bug.status);
-  }, [bug, title, description, status]);
+    setDirty(
+      title !== bug.title ||
+        description !== bug.description ||
+        status !== bug.status ||
+        JSON.stringify(assignees.sort()) !== JSON.stringify(bug.assignees?.map(String).sort()),
+    );
+  }, [bug, title, description, status, assignees]);
 
   const handleSave = async () => {
     if (!bugId || !dirty) return;
     setSaving(true);
     try {
-      const updated = await updateBug(bugId, { title, description, status });
-      setBug(updated);
+      const payload = {
+        title,
+        description,
+        status,
+        assignees,
+      };
+      const updatedBug = await updateBug(bugId, payload);
+      setBug(updatedBug);
       addToast('success', 'Bug updated successfully');
     } catch (err) {
       addToast('error', err instanceof ApiError ? err.message : 'Failed to update');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleMove = async () => {
+    if (!bugId || !selectedTargetProject) return;
+    setMoving(true);
+    try {
+      const { apiClient } = await import('../lib/api');
+      const { data } = await apiClient.put<Bug>(`/bugs/${bugId}/move`, { projectId: selectedTargetProject });
+      setBug(data);
+      addToast('success', 'Bug moved successfully');
+      setSelectedTargetProject('');
+    } catch (err) {
+      addToast('error', err instanceof ApiError ? err.message : 'Failed to move');
+    } finally {
+      setMoving(false);
     }
   };
 
@@ -332,6 +398,9 @@ export function BugDetail() {
           <div>
             <div className="flex items-center gap-3">
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">{bug.bugId}</h2>
+              <span className="bg-secondary px-2 py-1 rounded-md text-sm font-medium">
+                {bug.projectName ?? 'Unknown'}
+              </span>
               <span
                 className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border uppercase tracking-wider ${statusBadgeStyles(bug.status)}`}
               >
@@ -361,6 +430,7 @@ export function BugDetail() {
                 onChange={e => {
                   setTitle(e.target.value);
                 }}
+                disabled={!bug.permissions?.canEdit}
               />
             </div>
             <div className="space-y-2">
@@ -378,6 +448,7 @@ export function BugDetail() {
                 onChange={e => {
                   setDescription(e.target.value);
                 }}
+                disabled={!bug.permissions?.canEdit}
               />
             </div>
           </div>
@@ -509,8 +580,14 @@ export function BugDetail() {
               onChange={e => {
                 setStatus(e.target.value as BugStatus);
               }}
-              disabled={isOffline}
-              title={isOffline ? 'Go online to change status' : undefined}
+              disabled={isOffline || !bug.permissions?.canEdit}
+              title={
+                isOffline
+                  ? 'Go online to change status'
+                  : !bug.permissions?.canEdit
+                    ? 'You do not have permission to edit this bug'
+                    : undefined
+              }
             >
               {STATUS_OPTIONS.map(o => (
                 <option key={o.value} value={o.value}>
@@ -518,6 +595,61 @@ export function BugDetail() {
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* Assignees */}
+          <div className="rounded-xl border border-border bg-card text-card-foreground shadow-sm p-6 space-y-4">
+            <h3 className="text-sm font-semibold leading-none tracking-tight flex items-center gap-2 text-foreground">
+              <Users size={16} className="text-muted-foreground" />
+              Assignees
+            </h3>
+            {assignees.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic">No assignees</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {assignees.map(a => {
+                  const m = projectMembers?.find(mem => mem.userId === a);
+                  return (
+                    <span key={a} className="inline-flex items-center px-2 py-1 rounded bg-secondary text-xs">
+                      {m ? (m.name ?? m.email) : a}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            {bug.permissions?.canEdit && projectMembers && projectMembers.length > 0 && (
+              <div className="pt-2">
+                <select
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                  onChange={e => {
+                    if (e.target.value && !assignees.includes(e.target.value)) {
+                      setAssignees([...assignees, e.target.value]);
+                    }
+                  }}
+                  value=""
+                >
+                  <option value="">Add Assignee...</option>
+                  {projectMembers
+                    .filter(m => !assignees.includes(m.userId))
+                    .map(m => (
+                      <option key={m.userId} value={m.userId}>
+                        {m.name ?? m.email}
+                      </option>
+                    ))}
+                </select>
+                {assignees.length > 0 && (
+                  <button
+                    className="text-xs text-destructive hover:underline mt-2 block"
+                    onClick={() => {
+                      setAssignees([]);
+                    }}
+                  >
+                    Clear Assignees
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Page info */}
@@ -609,28 +741,64 @@ export function BugDetail() {
 
           {/* Actions */}
           <div className="space-y-3">
-            <button
-              id="save-bug-btn"
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 w-full shadow-sm"
-              onClick={() => void handleSave()}
-              disabled={!dirty || saving || isOffline}
-              title={isOffline ? 'Go online to save changes' : undefined}
-            >
-              {saving ? <Loader2 size={16} className="mr-2 animate-spin" /> : <Save size={16} className="mr-2" />}
-              {saving ? 'Saving…' : 'Save Changes'}
-            </button>
-            <button
-              id="delete-bug-btn"
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground h-10 px-4 py-2 w-full"
-              onClick={() => {
-                setShowDelete(true);
-              }}
-              disabled={isOffline}
-              title={isOffline ? 'Go online to delete bugs' : undefined}
-            >
-              <Trash2 size={16} className="mr-2" />
-              Delete Bug
-            </button>
+            {bug.permissions?.canEdit && (
+              <button
+                id="save-bug-btn"
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 w-full shadow-sm"
+                onClick={() => void handleSave()}
+                disabled={!dirty || saving || isOffline}
+                title={isOffline ? 'Go online to save changes' : undefined}
+              >
+                {saving ? <Loader2 size={16} className="mr-2 animate-spin" /> : <Save size={16} className="mr-2" />}
+                {saving ? 'Saving…' : 'Save Changes'}
+              </button>
+            )}
+
+            {bug.permissions?.canDelete && projectsList.length > 0 && (
+              <div className="rounded-xl border border-border bg-card text-card-foreground shadow-sm p-4 space-y-3">
+                <label className="text-sm font-semibold text-foreground">Move Bug</label>
+                <div className="flex gap-2">
+                  <select
+                    className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    value={selectedTargetProject}
+                    onChange={e => {
+                      setSelectedTargetProject(e.target.value);
+                    }}
+                  >
+                    <option value="">Select Project</option>
+                    {projectsList
+                      .filter(p => p._id !== bug.projectId)
+                      .map(p => (
+                        <option key={p._id} value={p._id}>
+                          {p.name}
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    className="inline-flex items-center justify-center rounded-md text-sm font-medium bg-secondary hover:bg-secondary/80 h-10 px-4 py-2 disabled:opacity-50"
+                    onClick={() => void handleMove()}
+                    disabled={!selectedTargetProject || moving}
+                  >
+                    {moving ? <Loader2 size={16} className="animate-spin" /> : 'Move'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {bug.permissions?.canDelete && (
+              <button
+                id="delete-bug-btn"
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground h-10 px-4 py-2 w-full"
+                onClick={() => {
+                  setShowDelete(true);
+                }}
+                disabled={isOffline}
+                title={isOffline ? 'Go online to delete bugs' : undefined}
+              >
+                <Trash2 size={16} className="mr-2" />
+                Delete Bug
+              </button>
+            )}
           </div>
         </div>
       </div>

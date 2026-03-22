@@ -1,6 +1,6 @@
 import type { Bug } from '@tracker-0/shared';
-import { AlertCircle, Bug as BugIcon, Inbox, Loader2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { AlertCircle, Bug as BugIcon, Inbox, Loader2, Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, fetchBugs } from '../lib/api';
 import { useAuthStore } from '../store/auth';
@@ -30,8 +30,32 @@ export function BugList() {
   const navigate = useNavigate();
   const token = useAuthStore(state => state.token);
   const [bugs, setBugs] = useState<Bug[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const filteredBugs = useMemo(() => {
+    if (!searchQuery.trim()) return bugs;
+    const query = searchQuery.toLowerCase();
+    return bugs.filter(bug => {
+      // Basic match logic
+      // e.g., project: "General", status: "open"
+      // or just plain text search across title
+      const isStatusMatch = query.includes('status:') && query.split('status:')[1]?.trim().startsWith(bug.status);
+      const isProjectMatch =
+        query.includes('project:') &&
+        bug.projectName &&
+        query.split('project:')[1]?.trim().includes(bug.projectName.toLowerCase());
+      if (isStatusMatch || isProjectMatch) return true;
+
+      return (
+        bug.title.toLowerCase().includes(query) ||
+        bug.bugId.toLowerCase().includes(query) ||
+        (bug.projectName?.toLowerCase() ?? '').includes(query) ||
+        bug.status.toLowerCase().includes(query)
+      );
+    });
+  }, [bugs, searchQuery]);
 
   useEffect(() => {
     let isMounted = true;
@@ -80,8 +104,22 @@ export function BugList() {
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-foreground">Bug Reports</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            {bugs.length} report{bugs.length === 1 ? '' : 's'} captured
+            {filteredBugs.length} report{filteredBugs.length === 1 ? '' : 's'} displayed
           </p>
+        </div>
+        <div className="relative w-full sm:w-72 mt-2 sm:mt-0">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <Search size={16} className="text-muted-foreground" />
+          </div>
+          <input
+            type="text"
+            className="flex h-10 w-full rounded-md border border-input bg-background pl-10 pr-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            placeholder='Search or filter (e.g. project:"General")'
+            value={searchQuery}
+            onChange={e => {
+              setSearchQuery(e.target.value);
+            }}
+          />
         </div>
       </div>
 
@@ -112,13 +150,14 @@ export function BugList() {
                 <tr>
                   <th className="px-6 py-3 border-b border-border">ID</th>
                   <th className="px-6 py-3 border-b border-border">Title</th>
+                  <th className="px-6 py-3 border-b border-border">Project</th>
                   <th className="px-6 py-3 border-b border-border">Status</th>
                   <th className="px-6 py-3 border-b border-border">Reporter</th>
                   <th className="px-6 py-3 border-b border-border text-right">Reported</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {bugs.map(bug => (
+                {filteredBugs.map(bug => (
                   <tr
                     key={bug.bugId}
                     id={`bug-row-${bug.bugId}`}
@@ -140,7 +179,12 @@ export function BugList() {
                         size={14}
                         className="mr-2 text-muted-foreground opacity-50 group-hover:opacity-100 transition-opacity"
                       />
-                      <span className="truncate max-w-[300px]">{bug.title}</span>
+                      <span className="truncate max-w-[300px]" title={bug.title}>
+                        {bug.title}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-foreground text-sm font-medium">
+                      <span className="bg-secondary px-2.5 py-1 rounded-md">{bug.projectName ?? 'Unknown'}</span>
                     </td>
                     <td className="px-6 py-4">
                       <StatusBadge status={bug.status} />
