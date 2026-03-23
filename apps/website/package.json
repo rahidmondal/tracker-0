@@ -1,0 +1,16 @@
+{
+  "name": "@tracker-0/website",
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.34.4",
+    "@astrojs/tailwind": "^5.1.5",
+    "astro": "^5.6.1",
+    "tailwindcss": "^3.4.17"
+  }
+}
