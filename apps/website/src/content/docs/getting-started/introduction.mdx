@@ -1,0 +1,52 @@
+---
+title: Introduction
+description: Tracker-0 is a self-hosted, open-source bug tracker that captures bugs directly from any webpage using a Chrome extension.
+---
+
+import { Card, CardGrid, LinkButton } from '@astrojs/starlight/components';
+
+# Welcome to Tracker-0
+
+**Tracker-0** lets you capture bugs directly from any webpage using a Chrome extension, then triage, assign, and close them in a collaborative dashboard. Projects use role-based access control so you can control exactly who can see and edit what.
+
+```
+┌──────────────────────┐      ┌───────────────────────┐
+│   Chrome Extension   │ ───▶ │      REST API          │
+│  (Capture & Submit)  │      │  (Express 5 / Mongo)   │
+└──────────────────────┘      └──────────┬────────────┘
+                                         │
+                              ┌──────────▼────────────┐
+                              │   Web Dashboard        │
+                              │  (React 19 / Vite 6)  │
+                              └───────────────────────┘
+```
+
+## Key Features
+
+<CardGrid>
+  <Card title="Bug Capture" icon="magnifier">
+    Screenshot, video recording, console log capture, and reproduction steps from any webpage — all in one click.
+  </Card>
+  <Card title="Project RBAC" icon="seti:folder">
+    Per-project roles (owner / editor / viewer) with a numeric role hierarchy for precise access control.
+  </Card>
+  <Card title="Silent Domain Routing" icon="globe">
+    Automatically routes bug reports to the right project based on the page's origin URL — no manual selection needed.
+  </Card>
+  <Card title="Scoped API Keys" icon="key">
+    Generate scoped API keys (`bugs:write`, `projects:read`, `bugs:read`) for secure headless or extension access.
+  </Card>
+  <Card title="Self-Hosted" icon="rocket">
+    Fully self-hostable via Docker Compose. Your data never leaves your infrastructure.
+  </Card>
+  <Card title="Dark Mode" icon="moon">
+    Full dark/light theme toggle with a mobile-first, responsive dashboard layout.
+  </Card>
+</CardGrid>
+
+## Get Started
+
+<CardGrid>
+  <LinkButton href="/getting-started/local-dev">Local Development →</LinkButton>
+  <LinkButton href="/deployment/docker" variant="secondary">Self-Host with Docker →</LinkButton>
+</CardGrid>

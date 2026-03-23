@@ -1,0 +1,282 @@
+---
+import { APP_VERSION } from '../constants/version';
+// BASE_URL is automatically set by Astro from astro.config.mjs `base` option.
+// In local dev it's '/', on GitHub Pages it's '/tracker-0/'.
+const base = import.meta.env.BASE_URL.replace(/\/$/, ''); // strip trailing slash
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracker-0 — Self-Hosted Bug Tracking</title>
+  <meta name="description" content="Capture bugs from any webpage with a Chrome extension. Triage, assign, and close them in a collaborative dashboard. Fully self-hosted." />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Exact HSL tokens from dashboard index.css ── */
+    :root {
+      --background: 0 0% 100%;
+      --foreground: 222.2 84% 4.9%;
+      --card: 0 0% 100%;
+      --card-foreground: 222.2 84% 4.9%;
+      --primary: 222.2 47.4% 11.2%;
+      --primary-foreground: 210 40% 98%;
+      --secondary: 210 40% 96.1%;
+      --secondary-foreground: 222.2 47.4% 11.2%;
+      --muted: 210 40% 96.1%;
+      --muted-foreground: 215.4 16.3% 46.9%;
+      --border: 214.3 31.8% 91.4%;
+      --ring: 222.2 84% 4.9%;
+      --radius: 0.5rem;
+    }
+    :root.dark {
+      --background: 222.2 84% 4.9%;
+      --foreground: 210 40% 98%;
+      --card: 222.2 84% 4.9%;
+      --card-foreground: 210 40% 98%;
+      --primary: 210 40% 98%;
+      --primary-foreground: 222.2 47.4% 11.2%;
+      --secondary: 217.2 32.6% 17.5%;
+      --secondary-foreground: 210 40% 98%;
+      --muted: 217.2 32.6% 17.5%;
+      --muted-foreground: 215 20.2% 65.1%;
+      --border: 217.2 32.6% 17.5%;
+      --ring: 212.7 26.8% 83.9%;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: hsl(var(--background));
+      color: hsl(var(--foreground));
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.875rem 2rem;
+      background: hsl(var(--background) / 0.85);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid hsl(var(--border));
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 0.625rem;
+      font-size: 1.1rem; font-weight: 700;
+      color: hsl(var(--foreground)); text-decoration: none; letter-spacing: -0.02em;
+    }
+    .nav-logo img { width: 2rem; height: 2rem; border-radius: 0.5rem; }
+    .nav-right { display: flex; align-items: center; gap: 1rem; }
+    .nav-links { display: flex; align-items: center; gap: 1.25rem; list-style: none; }
+    .nav-links a { color: hsl(var(--muted-foreground)); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 0.2s; }
+    .nav-links a:hover { color: hsl(var(--foreground)); }
+
+    .theme-toggle {
+      display: flex; align-items: center; justify-content: center;
+      width: 2.25rem; height: 2.25rem; border-radius: 9999px;
+      background: hsl(var(--secondary) / 0.5); border: 1px solid hsl(var(--border));
+      color: hsl(var(--foreground)); cursor: pointer; transition: background 0.2s; outline: none;
+    }
+    .theme-toggle:hover { background: hsl(var(--secondary)); }
+    .icon-sun { display: none; } .icon-moon { display: block; }
+    :root.dark .icon-sun { display: block; } :root.dark .icon-moon { display: none; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.6rem 1.25rem; border-radius: var(--radius);
+      font-size: 0.9rem; font-weight: 600; font-family: inherit;
+      cursor: pointer; text-decoration: none; transition: all 0.2s; border: 1px solid transparent;
+    }
+    .btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: hsl(var(--primary)); }
+    .btn-primary:hover { background: hsl(var(--primary) / 0.9); box-shadow: 0 4px 16px hsl(var(--primary) / 0.3); }
+    .btn-secondary { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); border-color: hsl(var(--border)); }
+    .btn-secondary:hover { background: hsl(var(--secondary) / 0.8); }
+
+    .hero {
+      position: relative; display: flex; flex-direction: column;
+      align-items: center; text-align: center; padding: 6rem 2rem 4rem; overflow: hidden;
+    }
+    .hero-glow-a { position: absolute; top: -10%; left: -10%; width: 40%; height: 40%; border-radius: 50%; background: hsl(var(--primary) / 0.12); filter: blur(100px); pointer-events: none; }
+    .hero-glow-b { position: absolute; bottom: -10%; right: -10%; width: 40%; height: 40%; border-radius: 50%; background: hsl(200 80% 60% / 0.07); filter: blur(100px); pointer-events: none; }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.3rem 0.875rem; border-radius: 9999px;
+      border: 1px solid hsl(var(--border)); background: hsl(var(--secondary) / 0.5);
+      color: hsl(var(--foreground) / 0.8); font-size: 0.8rem; font-weight: 600;
+      margin-bottom: 2rem; backdrop-filter: blur(6px);
+    }
+    .badge-dot { width: 8px; height: 8px; background: hsl(142 71% 45%); border-radius: 50%; }
+
+    .hero-logo { margin-bottom: 1.5rem; }
+    .hero-logo-wrap { display: inline-flex; padding: 0.75rem; background: hsl(var(--secondary)); border-radius: 1rem; border: 1px solid hsl(var(--border)); box-shadow: 0 2px 8px hsl(var(--foreground) / 0.06); }
+    .hero-logo img { width: 4rem; height: 4rem; border-radius: 0.625rem; }
+
+    h1 { font-size: clamp(2.4rem, 6vw, 4.25rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; max-width: 860px; margin-bottom: 1.25rem; color: hsl(var(--foreground)); }
+    h1 .gradient { background: linear-gradient(to right, hsl(var(--primary)), hsl(200 80% 55%)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .hero-sub { font-size: clamp(1rem, 2.5vw, 1.15rem); color: hsl(var(--muted-foreground)); max-width: 540px; line-height: 1.75; margin-bottom: 2.5rem; }
+    .hero-cta { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+    .hero-cta .btn { font-size: 1rem; padding: 0.75rem 1.5rem; }
+
+    .terminal { margin: 3.5rem auto 0; max-width: 600px; width: 100%; background: hsl(var(--card)); border-radius: calc(var(--radius) * 2); border: 1px solid hsl(var(--border)); box-shadow: 0 20px 60px hsl(var(--foreground) / 0.08); overflow: hidden; }
+    .terminal-bar { display: flex; align-items: center; gap: 0.4rem; padding: 0.625rem 1rem; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--secondary) / 0.4); }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; } .dot-y { background: #febc2e; } .dot-g { background: #28c840; }
+    .terminal-title { flex: 1; text-align: center; font-size: 0.72rem; color: hsl(var(--muted-foreground)); font-family: ui-monospace, monospace; }
+    .terminal-body { padding: 1.25rem 1.5rem; font-family: ui-monospace, monospace; font-size: 0.82rem; line-height: 1.8; }
+    .t-comment { color: hsl(var(--muted-foreground)); }
+    .t-prompt { color: hsl(var(--primary)); }
+    .t-cmd { color: hsl(var(--foreground)); }
+    .t-out { color: hsl(142 71% 45%); }
+
+    section { padding: 4.5rem 2rem; }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .section-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--muted-foreground)); margin-bottom: 0.625rem; }
+    h2 { font-size: clamp(1.6rem, 3.5vw, 2.5rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 0.875rem; color: hsl(var(--foreground)); }
+    .section-sub { font-size: 1rem; color: hsl(var(--muted-foreground)); max-width: 520px; line-height: 1.7; margin-bottom: 2.5rem; }
+
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
+    .feature-card { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) * 2); box-shadow: 0 1px 4px hsl(var(--foreground) / 0.04); transition: box-shadow 0.2s, border-color 0.2s; }
+    .feature-card:hover { box-shadow: 0 6px 20px hsl(var(--foreground) / 0.08); border-color: hsl(var(--ring) / 0.3); }
+    .feature-icon-wrap { width: 2.75rem; height: 2.75rem; display: flex; align-items: center; justify-content: center; border-radius: var(--radius); font-size: 1.25rem; }
+    .icon-yellow { background: hsl(48 95% 60% / 0.15); } .icon-blue { background: hsl(217 91% 60% / 0.12); } .icon-green { background: hsl(142 71% 45% / 0.12); } .icon-purple { background: hsl(262 80% 60% / 0.12); } .icon-orange { background: hsl(25 95% 55% / 0.12); } .icon-pink { background: hsl(330 80% 60% / 0.12); }
+    .feature-card h3 { font-size: 1rem; font-weight: 600; color: hsl(var(--foreground)); }
+    .feature-card p { font-size: 0.875rem; color: hsl(var(--muted-foreground)); line-height: 1.65; }
+
+    .steps { display: flex; flex-direction: column; gap: 1rem; max-width: 680px; }
+    .step { display: flex; align-items: flex-start; gap: 1rem; padding: 1.25rem; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) * 2); transition: border-color 0.2s; }
+    .step:hover { border-color: hsl(var(--ring) / 0.3); }
+    .step-num { flex-shrink: 0; width: 1.875rem; height: 1.875rem; display: flex; align-items: center; justify-content: center; border-radius: var(--radius); background: hsl(var(--secondary)); border: 1px solid hsl(var(--border)); color: hsl(var(--foreground)); font-size: 0.8rem; font-weight: 700; font-family: ui-monospace, monospace; }
+    .step h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.25rem; color: hsl(var(--foreground)); }
+    .step p { font-size: 0.875rem; color: hsl(var(--muted-foreground)); line-height: 1.6; }
+
+    .cta-banner { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) * 2); padding: 3rem 2rem; text-align: center; box-shadow: 0 1px 4px hsl(var(--foreground) / 0.04); }
+    .cta-banner p { color: hsl(var(--muted-foreground)); margin-bottom: 1.75rem; font-size: 1rem; }
+    .cta-actions { display: flex; gap: 0.875rem; justify-content: center; flex-wrap: wrap; }
+
+    footer { border-top: 1px solid hsl(var(--border)); padding: 1.75rem 2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    footer p { font-size: 0.82rem; color: hsl(var(--muted-foreground)); }
+    .footer-links { display: flex; gap: 1.25rem; }
+    .footer-links a { font-size: 0.82rem; color: hsl(var(--muted-foreground)); text-decoration: none; transition: color 0.2s; }
+    .footer-links a:hover { color: hsl(var(--foreground)); }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href={`${base}/`} class="nav-logo">
+      <img src={`${base}/icon.png`} alt="Tracker-0 logo" />
+      Tracker-0
+    </a>
+    <div class="nav-right">
+      <ul class="nav-links">
+        <li><a href={`${base}/getting-started/introduction`}>Docs</a></li>
+        <li><a href={`${base}/deployment/docker`}>Self-Hosting</a></li>
+        <li><a href="https://github.com/rahidmondal/tracker-0" target="_blank" rel="noreferrer">GitHub</a></li>
+      </ul>
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+      <a href={`${base}/getting-started/introduction`} class="btn btn-primary">Get Started →</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-glow-a"></div>
+    <div class="hero-glow-b"></div>
+    <div class="hero-badge"><span class="badge-dot"></span>v{APP_VERSION} · Open Source · Self-Hosted</div>
+    <div class="hero-logo"><div class="hero-logo-wrap"><img src={`${base}/icon.png`} alt="Tracker-0" /></div></div>
+    <h1>Bug tracking that<br /><span class="gradient">captures itself.</span></h1>
+    <p class="hero-sub">Tracker-0 automatically captures console logs, network errors, and screen recordings the moment a bug is reported — no manual steps needed. Run it entirely on your own infrastructure.</p>
+    <div class="hero-cta">
+      <a href={`${base}/deployment/docker`} class="btn btn-primary">🐳 Deploy with Docker</a>
+      <a href="https://github.com/rahidmondal/tracker-0" class="btn btn-secondary" target="_blank" rel="noreferrer">⭐ Star on GitHub</a>
+    </div>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+        <span class="terminal-title">tracker0-deploy — bash</span>
+      </div>
+      <div class="terminal-body">
+        <div><span class="t-comment"># 1. Create your .env</span></div>
+        <div><span class="t-prompt">$</span> <span class="t-cmd">echo "JWT_SECRET=$(openssl rand -base64 48)" &gt; .env</span></div>
+        <br />
+        <div><span class="t-comment"># 2. Start the full stack</span></div>
+        <div><span class="t-prompt">$</span> <span class="t-cmd">docker compose up -d</span></div>
+        <br />
+        <div><span class="t-out">✔  tracker0-mongo     running</span></div>
+        <div><span class="t-out">✔  tracker0-api       running  →  :3001</span></div>
+        <div><span class="t-out">✔  tracker0-dashboard running  →  :8080</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <p class="section-label">Features</p>
+      <h2>Everything you need.<br />Nothing you don't.</h2>
+      <p class="section-sub">Tracker-0 is a focused tool. No bloat, no SaaS lock-in, no data leaving your server.</p>
+      <div class="features-grid">
+        <div class="feature-card"><div class="feature-icon-wrap icon-yellow"><span>⚡</span></div><div><h3>Zero-Config Capture</h3><p>Install the extension and start capturing bugs instantly — screenshot, video, console logs, and reproduction steps in one click.</p></div></div>
+        <div class="feature-card"><div class="feature-icon-wrap icon-blue"><span>🐳</span></div><div><h3>Self-Hosted, Always</h3><p>One <code>docker compose up</code> and you're running. Your data stays on your server — no SaaS dependency, ever.</p></div></div>
+        <div class="feature-card"><div class="feature-icon-wrap icon-purple"><span>🗂</span></div><div><h3>Project RBAC</h3><p>Per-project roles — owner, editor, viewer — with a numeric hierarchy for precise, auditable access control.</p></div></div>
+        <div class="feature-card"><div class="feature-icon-wrap icon-green"><span>🌐</span></div><div><h3>Silent Domain Routing</h3><p>Bugs are automatically routed to the right project based on the page's origin URL. No manual selection needed.</p></div></div>
+        <div class="feature-card"><div class="feature-icon-wrap icon-orange"><span>🔑</span></div><div><h3>Scoped API Keys</h3><p>Generate API keys with explicit scopes for secure headless or extension access. Revoke them at any time.</p></div></div>
+        <div class="feature-card"><div class="feature-icon-wrap icon-pink"><span>🌗</span></div><div><h3>Dark / Light Dashboard</h3><p>A mobile-first dashboard with a full dark/light theme toggle and responsive sidebar layout.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <p class="section-label">How it works</p>
+      <h2>Three pieces.<br />One workflow.</h2>
+      <p class="section-sub">The extension, API, and dashboard connect seamlessly.</p>
+      <div class="steps">
+        <div class="step"><div class="step-num">01</div><div><h3>Install the Chrome Extension</h3><p>Load the extension in developer mode or pack it for distribution. Paste your API key to connect it to your self-hosted instance.</p></div></div>
+        <div class="step"><div class="step-num">02</div><div><h3>Capture on Any Page</h3><p>Open the side panel, take a screenshot or record the screen, review auto-captured steps and console logs, then submit.</p></div></div>
+        <div class="step"><div class="step-num">03</div><div><h3>Triage in the Dashboard</h3><p>View, assign, update status, and close bugs. Manage team members and project access with full RBAC.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="cta-banner">
+        <h2>Ready to ship with it?</h2>
+        <p>Deploy in minutes with Docker Compose. No sign-up. No data leaves your server.</p>
+        <div class="cta-actions">
+          <a href={`${base}/deployment/docker`} class="btn btn-primary">🐳 Docker Deployment Guide</a>
+          <a href={`${base}/getting-started/introduction`} class="btn btn-secondary">Read the Docs</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>© 2026 Tracker-0. Open source. Self-hosted.</p>
+    <nav class="footer-links">
+      <a href={`${base}/getting-started/introduction`}>Docs</a>
+      <a href={`${base}/deployment/docker`}>Self-Hosting</a>
+      <a href={`${base}/architecture/overview`}>Architecture</a>
+      <a href="https://github.com/rahidmondal/tracker-0" target="_blank" rel="noreferrer">GitHub</a>
+    </nav>
+  </footer>
+
+  <script>
+    const key = 'tracker0-theme';
+    const stored = localStorage.getItem(key);
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const isDark = stored ? stored === 'dark' : prefersDark;
+    if (isDark) document.documentElement.classList.add('dark');
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const dark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(key, dark ? 'dark' : 'light');
+    });
+  </script>
+</body>
+</html>
