@@ -117,6 +117,13 @@ API Keys are issued per-user and carry an explicit set of scopes. The API enforc
   The Chrome Extension requires at minimum `bugs:write` to submit reports. Add `projects:read` to enable the project dropdown in the extension UI — without it, the extension silently falls back to **Auto-detect (Domain Match)** mode.
 </Aside>
 
+## GitHub Integration
+
+Tracker-0 supports securely linking a GitHub Personal Access Token (PAT) stored inside the database per user. This allows developers to interactively push a bug from the Dashboard straight to their connected repositories as a GitHub issue. 
+
+The API strips bulky binary tracking data and transforms the captured environment, steps, and logs into clean Markdown, inserting a direct backlink to the Tracker-0 dashboard so tracking remains centralized.
+
+
 ## Silent Domain Routing
 
 When a bug is submitted from the Extension **without** an explicit `projectId`, the API automatically resolves the destination project using origin-based matching. This means developers on your team never need to configure anything — bugs land in the right bucket automatically.

@@ -76,6 +76,15 @@ X-API-Key: <your-api-key>
 | `POST` | `/api/api-keys` | JWT | Generate a new API key with selected scopes |
 | `DELETE` | `/api/api-keys/:id` | JWT | Revoke an API key immediately |
 
+### GitHub Integration
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| `POST` | `/api/github/token` | JWT | Securely link a GitHub Personal Access Token |
+| `DELETE` | `/api/github/token` | JWT | Unlink your GitHub account |
+| `GET` | `/api/github/repos` | JWT | Fetch available repositories for the linked account |
+| `POST` | `/api/github/issues` | JWT | Create a new GitHub issue from a specific bug ID |
+
 ---
 
 ## Bug Submission — Request Format

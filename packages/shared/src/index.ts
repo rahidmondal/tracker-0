@@ -77,6 +77,7 @@ export interface User<T = any> {
   email: string;
   name: string;
   role: 'admin' | 'developer' | 'tester';
+  githubToken?: string;
   createdAt: string;
 }
 
@@ -87,6 +88,12 @@ export interface ApiKey<T = any> {
   is_active: boolean;
   last_used?: string;
   created_at: string;
+}
+
+export interface GithubRepo {
+  id: number;
+  name: string;
+  full_name: string;
 }
 
 export interface UpdateBugPayload {
