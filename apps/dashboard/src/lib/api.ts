@@ -1,4 +1,4 @@
-import type { ApiKey, Bug, UpdateBugPayload } from '@tracker-0/shared';
+import type { ApiKey, Bug, GithubRepo, UpdateBugPayload } from '@tracker-0/shared';
 import axios from 'axios';
 import { db } from './db';
 import { useAuthStore } from '../store/auth';
@@ -190,4 +190,29 @@ export async function removeMember(projectId: string, memberId: string): Promise
 
 export async function updateDomains(projectId: string, authorizedDomains: string[]): Promise<void> {
   await apiClient.put(`/projects/${projectId}/domains`, { authorizedDomains });
+}
+
+// ─── GitHub Integration ────────────────────────────────────────────
+
+export async function linkGithubToken(token: string): Promise<{ message: string }> {
+  const { data } = await apiClient.post<{ message: string }>('/github/token', { token });
+  return data;
+}
+
+export async function unlinkGithubToken(): Promise<{ message: string }> {
+  const { data } = await apiClient.delete<{ message: string }>('/github/token');
+  return data;
+}
+
+export async function fetchGithubRepos(): Promise<GithubRepo[]> {
+  const { data } = await apiClient.get<GithubRepo[]>('/github/repos');
+  return data;
+}
+
+export async function createGithubIssue(
+  bugId: string,
+  repoFullName: string,
+): Promise<{ issueUrl: string }> {
+  const { data } = await apiClient.post<{ issueUrl: string }>('/github/issues', { bugId, repoFullName });
+  return data;
 }

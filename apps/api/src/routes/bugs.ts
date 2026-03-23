@@ -316,6 +316,7 @@ export function bugsRouter(db: Db, bucket: GridFSBucket): Router {
         location: bugData.location ?? { origin: '', pathname: '', search: '', href: '' },
         context: bugData.context ?? {
           consoleLogs: [],
+          networkLogs: [],
           userAgent: '',
           screenSize: { width: 0, height: 0 },
         },

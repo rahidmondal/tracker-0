@@ -1,7 +1,9 @@
-import type { Bug, BugStatus } from '@tracker-0/shared';
+import type { Bug, BugStatus, GithubRepo } from '@tracker-0/shared';
 import {
   AlertCircle,
   ArrowLeft,
+  ExternalLink,
+  Github,
   Globe,
   Image,
   ListOrdered,
@@ -17,9 +19,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ApiError,
+  createGithubIssue,
   deleteBug,
   fetchAttachmentBlobUrl,
   fetchBug,
+  fetchGithubRepos,
   updateBug,
   fetchProjects,
   ProjectDetailed,
@@ -115,6 +119,14 @@ export function BugDetail() {
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
   const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
 
+  // GitHub integration
+  const [githubRepos, setGithubRepos] = useState<GithubRepo[]>([]);
+  const [githubLinked, setGithubLinked] = useState(false);
+  const [selectedRepo, setSelectedRepo] = useState('');
+  const [isFetchingRepos, setIsFetchingRepos] = useState(true);
+  const [isCreatingIssue, setIsCreatingIssue] = useState(false);
+  const [showIssuePreview, setShowIssuePreview] = useState(false);
+
   const toastTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const deleteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -181,6 +193,86 @@ export function BugDetail() {
       isMounted = false;
     };
   }, [bugId]);
+
+  // Fetch GitHub repos on mount (fail silently if not linked)
+  useEffect(() => {
+    let isMounted = true;
+    fetchGithubRepos()
+      .then(repos => {
+        if (isMounted) {
+          setGithubRepos(repos);
+          setGithubLinked(true);
+          if (repos.length > 0) setSelectedRepo(repos[0].full_name);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setGithubLinked(false);
+      })
+      .finally(() => {
+        if (isMounted) setIsFetchingRepos(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Build a preview of the issue body (mirrors backend logic)
+  const buildPreviewBody = useCallback((): string => {
+    if (!bug) return '';
+    const lines: string[] = [];
+    lines.push(`## ${bug.title}`, '');
+
+    if (bug.description) lines.push('### Description', '', bug.description, '');
+
+    if (bug.attachments.screenshotId || bug.attachments.recordingId) {
+      lines.push('### Attachments', '');
+      if (bug.attachments.screenshotId) lines.push(`- 📸 Screenshot (will be linked)`);
+      if (bug.attachments.recordingId) lines.push(`- 🎥 Recording (will be linked)`);
+      lines.push('');
+    }
+
+    if (bug.reproductionSteps.length > 0) {
+      lines.push('### Reproduction Steps', '');
+      bug.reproductionSteps.forEach((step, i) => lines.push(`${String(i + 1)}. ${step}`));
+      lines.push('');
+    }
+
+    if (bug.location.href) {
+      lines.push('### Page Info', '', `- **URL:** ${bug.location.href}`);
+      if (bug.location.pathname) lines.push(`- **Path:** \`${bug.location.pathname}\``);
+      lines.push('');
+    }
+
+    lines.push('### Environment', '');
+    lines.push(`- **User Agent:** ${bug.context.userAgent || '—'}`);
+    if (bug.context.screenSize.width > 0)
+      lines.push(`- **Screen Size:** ${String(bug.context.screenSize.width)} × ${String(bug.context.screenSize.height)}`);
+    lines.push('');
+
+    if (bug.context.consoleLogs.length > 0) {
+      lines.push('### Console Logs', '', '```');
+      bug.context.consoleLogs.forEach(log => lines.push(`[${log.level.toUpperCase()}] ${log.message}`));
+      lines.push('```', '');
+    }
+
+    lines.push('---', `*Exported from Tracker-0 — Bug ID: ${bug.bugId}*`);
+    return lines.join('\n');
+  }, [bug]);
+
+  const handleCreateIssue = async () => {
+    if (!bugId || !selectedRepo) return;
+    setIsCreatingIssue(true);
+    try {
+      const result = await createGithubIssue(bugId, selectedRepo);
+      setShowIssuePreview(false);
+      addToast('success', 'GitHub issue created successfully!');
+      window.open(result.issueUrl, '_blank');
+    } catch (err) {
+      addToast('error', err instanceof ApiError ? err.message : 'Failed to create GitHub issue');
+    } finally {
+      setIsCreatingIssue(false);
+    }
+  };
 
   useEffect(() => {
     if (!bug) return;
@@ -681,6 +773,118 @@ export function BugDetail() {
                 {saving ? <Loader2 size={16} className="mr-2 animate-spin" /> : <Save size={16} className="mr-2" />}
                 {saving ? 'Saving…' : 'Save Changes'}
               </button>
+            )}
+
+            {/* ── Export to GitHub ──────────────────────────────── */}
+            <div className="rounded-xl border border-border bg-card text-card-foreground shadow-sm p-4 space-y-3">
+              <h3 className="text-sm font-semibold leading-none tracking-tight flex items-center gap-2 text-foreground">
+                <Github size={16} className="text-muted-foreground" />
+                Export to GitHub
+              </h3>
+
+              {isFetchingRepos ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 size={14} className="animate-spin" /> Checking GitHub…
+                </div>
+              ) : githubLinked ? (
+                <div className="space-y-3">
+                  <select
+                    id="github-repo-select"
+                    className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    value={selectedRepo}
+                    onChange={e => {
+                      setSelectedRepo(e.target.value);
+                    }}
+                  >
+                    {githubRepos.map(r => (
+                      <option key={r.id} value={r.full_name}>
+                        {r.full_name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    id="create-github-issue-btn"
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 w-full shadow-sm"
+                    onClick={() => {
+                      setShowIssuePreview(true);
+                    }}
+                    disabled={!selectedRepo || isOffline}
+                    title={isOffline ? 'Go online to create issues' : undefined}
+                  >
+                    <ExternalLink size={16} className="mr-2" />
+                    Create GitHub Issue
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    Link your GitHub account in Settings to create issues.
+                  </p>
+                  <Link
+                    to="/settings"
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 px-4 py-2"
+                  >
+                    <Github size={14} className="mr-2" />
+                    Go to Settings
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* GitHub Issue Preview Modal */}
+            {showIssuePreview && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+                <div className="bg-card border border-border rounded-xl shadow-xl w-full max-w-2xl mx-4 max-h-[80vh] flex flex-col">
+                  <div className="flex items-center justify-between p-5 border-b border-border">
+                    <h3 className="text-lg font-semibold flex items-center gap-2">
+                      <Github size={18} />
+                      Issue Preview
+                    </h3>
+                    <span className="text-xs text-muted-foreground bg-secondary px-2 py-1 rounded-md">
+                      {selectedRepo}
+                    </span>
+                  </div>
+                  <div className="p-5 overflow-y-auto flex-1">
+                    <div className="mb-3">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Title</span>
+                      <p className="text-sm font-semibold text-foreground mt-1">[{bug.bugId}] {bug.title}</p>
+                    </div>
+                    <div>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Body</span>
+                      <pre className="mt-2 p-4 rounded-lg bg-secondary/30 border border-border text-xs text-foreground/80 whitespace-pre-wrap font-mono overflow-x-auto leading-relaxed">
+                        {buildPreviewBody()}
+                      </pre>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-3 p-5 border-t border-border">
+                    <button
+                      className="inline-flex items-center justify-center rounded-md text-sm font-medium bg-secondary hover:bg-secondary/80 h-10 px-4 py-2"
+                      onClick={() => {
+                        setShowIssuePreview(false);
+                      }}
+                      disabled={isCreatingIssue}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      id="confirm-create-issue-btn"
+                      className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 shadow-sm"
+                      onClick={() => void handleCreateIssue()}
+                      disabled={isCreatingIssue}
+                    >
+                      {isCreatingIssue ? (
+                        <>
+                          <Loader2 size={16} className="mr-2 animate-spin" /> Creating…
+                        </>
+                      ) : (
+                        <>
+                          <ExternalLink size={16} className="mr-2" /> Confirm & Create
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
 
             {bug.permissions?.canDelete && projectsList.length > 0 && (
