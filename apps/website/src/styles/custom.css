@@ -1,0 +1,68 @@
+/* ─────────────────────────────────────────────────────────────
+   Tracker-0 Website — Custom Starlight Styles
+   Exact HSL tokens from apps/dashboard/src/index.css
+   ───────────────────────────────────────────────────────────── */
+
+/* ── Light mode (Starlight default = light) ── */
+:root,
+[data-theme="light"] {
+  /* Background & surfaces */
+  --sl-color-bg:              hsl(0 0% 100%);
+  --sl-color-bg-nav:          hsl(0 0% 100%);
+  --sl-color-bg-sidebar:      hsl(0 0% 100%);
+  --sl-color-bg-inline-code:  hsl(210 40% 96.1%);
+  --sl-color-hairline-light:  hsl(214.3 31.8% 91.4%);
+  --sl-color-hairline:        hsl(214.3 31.8% 91.4%);
+  --sl-color-hairline-shade:  hsl(214.3 31.8% 85%);
+
+  /* Text */
+  --sl-color-white:           hsl(222.2 84% 4.9%);
+  --sl-color-gray-1:          hsl(222.2 84% 4.9%);
+  --sl-color-gray-2:          hsl(215.4 16.3% 46.9%);
+  --sl-color-gray-3:          hsl(214.3 31.8% 70%);
+  --sl-color-gray-4:          hsl(214.3 31.8% 91.4%);
+  --sl-color-gray-5:          hsl(210 40% 96.1%);
+  --sl-color-gray-6:          hsl(0 0% 100%);
+  --sl-color-black:           hsl(210 40% 98%);
+
+  /* Accent (primary from dashboard) */
+  --sl-color-accent-low:      hsl(210 40% 92%);
+  --sl-color-accent:          hsl(222.2 47.4% 11.2%);
+  --sl-color-accent-high:     hsl(222.2 47.4% 20%);
+}
+
+/* ── Dark mode ── */
+[data-theme="dark"],
+.sl-theme-dark {
+  --sl-color-bg:              hsl(222.2 84% 4.9%);
+  --sl-color-bg-nav:          hsl(222.2 84% 4.9%);
+  --sl-color-bg-sidebar:      hsl(222.2 84% 4.9%);
+  --sl-color-bg-inline-code:  hsl(217.2 32.6% 17.5%);
+  --sl-color-hairline-light:  hsl(217.2 32.6% 17.5%);
+  --sl-color-hairline:        hsl(217.2 32.6% 17.5%);
+  --sl-color-hairline-shade:  hsl(217.2 32.6% 22%);
+
+  --sl-color-white:           hsl(210 40% 98%);
+  --sl-color-gray-1:          hsl(210 40% 98%);
+  --sl-color-gray-2:          hsl(215 20.2% 65.1%);
+  --sl-color-gray-3:          hsl(217.2 32.6% 40%);
+  --sl-color-gray-4:          hsl(217.2 32.6% 25%);
+  --sl-color-gray-5:          hsl(217.2 32.6% 17.5%);
+  --sl-color-gray-6:          hsl(222.2 84% 4.9%);
+  --sl-color-black:           hsl(222.2 84% 4.9%);
+
+  --sl-color-accent-low:      hsl(217.2 32.6% 17.5%);
+  --sl-color-accent:          hsl(210 40% 98%);
+  --sl-color-accent-high:     hsl(212.7 26.8% 83.9%);
+}
+
+/* ── Layout ── */
+:root {
+  --sl-sidebar-width: 17rem;
+  --sl-content-width: 50rem;
+}
+
+/* ── Code block tweaks ── */
+.expressive-code .frame {
+  border-radius: 0.5rem;
+}
