@@ -1,3 +1,4 @@
+import mermaid from 'astro-mermaid';
 import starlight from '@astrojs/starlight';
 import tailwind from '@astrojs/tailwind';
 import { defineConfig } from 'astro/config';
@@ -13,6 +14,7 @@ export default defineConfig({
   site: 'https://rahidmondal.com',
   base,
   integrations: [
+    mermaid(),
     starlight({
       title: 'Tracker-0',
       description:

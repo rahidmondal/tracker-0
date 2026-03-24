@@ -9,39 +9,19 @@ Tracker-0 is a **three-layer system**: a browser extension captures data on any 
 
 ## How Data Flows
 
-```
-                         YOUR BROWSER
-  ┌──────────────────────────────────────────────────────────┐
-  │                                                          │
-  │  ┌────────────────────┐    ┌──────────────────────────┐  │
-  │  │  Chrome Extension  │    │  Dashboard (React SPA)   │  │
-  │  │                    │    │                          │  │
-  │  │  • Captures bugs   │    │  • View & triage bugs    │  │
-  │  │  • Screenshots     │    │  • Manage projects       │  │
-  │  │  • Video recording │    │  • Assign & close        │  │
-  │  │  • Console logs    │    │  • Manage team members   │  │
-  │  └────────┬───────────┘    └───────────┬──────────────┘  │
-  │           │  X-API-Key                 │  JWT             │
-  └───────────┼────────────────────────────┼─────────────────┘
-              │          HTTPS / JSON      │
-              └─────────────┬─────────────┘
-                            │
-              ┌─────────────▼──────────────┐
-              │        REST API            │
-              │     Express 5 / Node       │
-              │                           │
-              │  Auth · RBAC · Routing    │
-              │  Bug ingestion · GridFS   │
-              └─────────────┬─────────────┘
-                            │
-              ┌─────────────▼──────────────┐
-              │          MongoDB           │
-              │                           │
-              │  users · bugs · projects  │
-              │  memberships · api_keys   │
-              │  GridFS (screenshots,     │
-              │          recordings)      │
-              └────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph Browser["YOUR BROWSER"]
+        Ext["Chrome Extension<br/>• Captures bugs<br/>• Screenshots<br/>• Video recording<br/>• Console logs"]
+        Dash["Dashboard React SPA<br/>• View & triage bugs<br/>• Manage projects<br/>• Assign & close<br/>• Manage team members"]
+    end
+
+    API["REST API<br/>Express 5 / Node<br/><br/>Auth · RBAC · Routing<br/>Bug ingestion · GridFS"]
+    DB[("MongoDB<br/>users · bugs · projects<br/>memberships · api_keys<br/>GridFS")]
+
+    Ext -- "HTTPS / JSON<br/>X-API-Key" --> API
+    Dash -- "HTTPS / JSON<br/>JWT" --> API
+    API --> DB
 ```
 
 ## Technology Stack
@@ -73,26 +53,36 @@ tracker-0/
 
 **Dependency graph:**
 
-```
-@tracker-0/api        ──┐
-@tracker-0/dashboard  ──┼──▶  @tracker-0/shared
-@tracker-0/extension  ──┘
-       │
-       └──▶  @tracker-0/config-eslint
-       └──▶  @tracker-0/config-typescript
+```mermaid
+flowchart LR
+    subgraph Apps
+        API["@tracker-0/api"]
+        Dash["@tracker-0/dashboard"]
+        Ext["@tracker-0/extension"]
+    end
+    
+    subgraph Packages
+        Shared["@tracker-0/shared"]
+        Lint["@tracker-0/config-eslint"]
+        TS["@tracker-0/config-typescript"]
+    end
+
+    Apps --> Shared
+    Apps --> Lint
+    Apps --> TS
 ```
 
 ## Access Control Model
 
 Tracker-0 uses **project-scoped RBAC**. Every entity flows through a strict hierarchy:
 
-```
-User
- └── Membership  ←── role: owner | editor | viewer
-      └── Project
-           ├── authorizedDomains[]  ←── used for silent routing
-           ├── Bug[]
-           └── ApiKey[]
+```mermaid
+flowchart TD
+    User["User"] --> Mem
+    Mem["Membership<br/>role: owner | editor | viewer"] --> Proj
+    Proj["Project"] --> Domains["authorizedDomains[]<br/>used for silent routing"]
+    Proj --> Bugs["Bug[]"]
+    Proj --> Keys["ApiKey[]"]
 ```
 
 A `Membership` document joins a `User` to a `Project` with a specific role. Roles are compared numerically, making permission checks simple and auditable:
@@ -128,34 +118,18 @@ The API strips bulky binary tracking data and transforms the captured environmen
 
 When a bug is submitted from the Extension **without** an explicit `projectId`, the API automatically resolves the destination project using origin-based matching. This means developers on your team never need to configure anything — bugs land in the right bucket automatically.
 
-```
-Extension submits bug via X-API-Key
-            │
-            ▼
-     Was projectId provided?
-    ┌────────┴────────┐
-   YES               NO
-    │                 │
-    ▼                 ▼
-Route to the     Extract origin
-specified        from bug.location
-project*         (e.g. https://app.acme.com)
-    │                 │
-    │                 ▼
-    │      Does origin match an
-    │      authorizedDomain in any
-    │      of the user's projects?
-    │         ┌────────┴────────┐
-    │       MATCH           NO MATCH
-    │         │                 │
-    │         ▼                 ▼
-    │     Assign to       Assign to
-    │     matched         General Inbox
-    │     project         (projectId = null)
-    │         │                 │
-    └────┬────┘         ┌───────┘
-         ▼              ▼
-       Bug saved to MongoDB
+```mermaid
+flowchart TD
+    Start(["Extension submits bug via X-API-Key"]) --> CheckProj{"Was projectId<br/>provided?"}
+    CheckProj -- YES --> Route["Route to the<br/>specified project*"]
+    CheckProj -- NO --> Extract["Extract origin<br/>from bug.location"]
+    Extract --> MatchDb{"Does origin match an<br/>authorizedDomain in any<br/>of the user's projects?"}
+    MatchDb -- MATCH --> AssignMatched["Assign to<br/>matched project"]
+    MatchDb -- NO MATCH --> AssignInbox["Assign to<br/>General Inbox<br/>projectId = null"]
+    
+    Route --> Save[("Bug saved to MongoDB")]
+    AssignMatched --> Save
+    AssignInbox --> Save
 ```
 
 *The key owner must be a member of the target project.

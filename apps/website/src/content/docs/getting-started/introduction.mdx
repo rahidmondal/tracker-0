@@ -9,16 +9,10 @@ import { Card, CardGrid, LinkButton } from '@astrojs/starlight/components';
 
 **Tracker-0** lets you capture bugs directly from any webpage using a Chrome extension, then triage, assign, and close them in a collaborative dashboard. Projects use role-based access control so you can control exactly who can see and edit what.
 
-```
-┌──────────────────────┐      ┌───────────────────────┐
-│   Chrome Extension   │ ───▶ │      REST API          │
-│  (Capture & Submit)  │      │  (Express 5 / Mongo)   │
-└──────────────────────┘      └──────────┬────────────┘
-                                         │
-                              ┌──────────▼────────────┐
-                              │   Web Dashboard        │
-                              │  (React 19 / Vite 6)  │
-                              └───────────────────────┘
+```mermaid
+flowchart LR
+    Ext["Chrome Extension<br/>Capture & Submit"] --> API["REST API<br/>Express 5 / Mongo"]
+    API --> Dash["Web Dashboard<br/>React 19 / Vite 6"]
 ```
 
 ## Key Features
@@ -30,10 +24,10 @@ import { Card, CardGrid, LinkButton } from '@astrojs/starlight/components';
   <Card title="Project RBAC" icon="seti:folder">
     Per-project roles (owner / editor / viewer) with a numeric role hierarchy for precise access control.
   </Card>
-  <Card title="Silent Domain Routing" icon="globe">
+  <Card title="Silent Domain Routing" icon="seti:xml">
     Automatically routes bug reports to the right project based on the page's origin URL — no manual selection needed.
   </Card>
-  <Card title="Scoped API Keys" icon="key">
+  <Card title="Scoped API Keys" icon="seti:license">
     Generate scoped API keys (`bugs:write`, `projects:read`, `bugs:read`) for secure headless or extension access.
   </Card>
   <Card title="Self-Hosted" icon="rocket">
@@ -43,7 +37,8 @@ import { Card, CardGrid, LinkButton } from '@astrojs/starlight/components';
     Full dark/light theme toggle with a mobile-first, responsive dashboard layout.
   </Card>
   <Card title="GitHub Integration" icon="github">
-    Link your GitHub account to seamlessly export bug reports into GitHub issues, including auto-generated markdown and direct backlinks.
+    Link your GitHub account to seamlessly export bug reports into GitHub issues, including auto-generated markdown and
+    direct backlinks.
   </Card>
 </CardGrid>
 
@@ -51,5 +46,7 @@ import { Card, CardGrid, LinkButton } from '@astrojs/starlight/components';
 
 <CardGrid>
   <LinkButton href="/getting-started/local-dev">Local Development →</LinkButton>
-  <LinkButton href="/deployment/docker" variant="secondary">Self-Host with Docker →</LinkButton>
+  <LinkButton href="/deployment/docker" variant="secondary">
+    Self-Host with Docker →
+  </LinkButton>
 </CardGrid>
