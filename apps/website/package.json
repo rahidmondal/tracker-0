@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@astrojs/starlight": "^0.34.4",
@@ -14,5 +15,10 @@
     "astro-mermaid": "^2.0.1",
     "mermaid": "^11.13.0",
     "tailwindcss": "^3.4.17"
+  },
+  "devDependencies": {
+    "@tracker-0/config-eslint": "workspace:*",
+    "@tracker-0/config-typescript": "workspace:*",
+    "@types/node": "^25.3.5"
   }
 }
