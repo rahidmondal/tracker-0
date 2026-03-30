@@ -1,5 +1,5 @@
 {
-  "extends": "astro/tsconfigs/base",
+  "extends": "@tracker-0/config-typescript/astro.json",
   "compilerOptions": {
     "baseUrl": ".",
     "resolveJsonModule": true,

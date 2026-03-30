@@ -1,4 +1,4 @@
-import reactConfig from '@tracker-0/config-eslint/react.mjs';
+import reactConfig from '@tracker-0/config-eslint/react';
 
 export default [
   {
