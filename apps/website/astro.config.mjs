@@ -13,6 +13,7 @@ const base = deployBase ? `/${deployBase.replace(/^\//, '')}` : '/';
 export default defineConfig({
   site: 'https://rahidmondal.com',
   base,
+  server: { port: 4321 },
   integrations: [
     mermaid(),
     starlight({
