@@ -452,7 +452,7 @@ function SidePanel() {
           )}
         </div>
 
-        <div className="sidebar-footer">v0.0.1</div>
+        <div className="sidebar-footer">v0.1.0</div>
       </div>
     );
   }
@@ -619,7 +619,7 @@ function SidePanel() {
           )}
         </div>
 
-        <div className="sidebar-footer">v0.0.1</div>
+        <div className="sidebar-footer">v0.1.0</div>
       </div>
     );
   }
@@ -729,7 +729,7 @@ function SidePanel() {
         )}
       </div>
 
-      <div className="sidebar-footer">v0.0.1</div>
+      <div className="sidebar-footer">v0.1.0</div>
     </div>
   );
 }
