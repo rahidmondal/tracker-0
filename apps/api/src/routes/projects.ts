@@ -89,7 +89,7 @@ export function projectsRouter(db: Db): Router {
 
       const parseResult = createProjectSchema.safeParse(req.body);
       if (!parseResult.success) {
-        res.status(400).json({ error: 'Validation failed', details: z.treeifyError(parseResult.error) });
+        res.status(400).json({ error: 'Validation failed', details: parseResult.error.flatten() });
         return;
       }
 

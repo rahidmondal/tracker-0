@@ -105,7 +105,7 @@ export interface UpdateBugPayload {
 }
 
 export const userRegistrationSchema = z.object({
-  email: z.email('Invalid email address'),
+  email: z.string().email('Invalid email address'),
   password: z
     .string()
     .min(10, 'Password must be at least 10 characters')
@@ -119,7 +119,7 @@ export const userRegistrationSchema = z.object({
 export type UserRegistrationPayload = z.infer<typeof userRegistrationSchema>;
 
 export const userLoginSchema = z.object({
-  email: z.email('Invalid email address'),
+  email: z.string().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
 });
 

@@ -1,4 +1,4 @@
-import { changePasswordSchema, userLoginSchema, userRegistrationSchema, z } from '@tracker-0/shared';
+import { changePasswordSchema, userLoginSchema, userRegistrationSchema } from '@tracker-0/shared';
 import bcrypt from 'bcrypt';
 import { Request, Response, Router } from 'express';
 import jwt from 'jsonwebtoken';
@@ -17,7 +17,7 @@ export function authRouter(db: Db): Router {
       if (!parseResult.success) {
         res.status(400).json({
           error: 'Validation failed',
-          details: z.treeifyError(parseResult.error),
+          details: parseResult.error.flatten(),
         });
         return;
       }
@@ -82,7 +82,7 @@ export function authRouter(db: Db): Router {
       if (!parseResult.success) {
         res.status(400).json({
           error: 'Validation failed',
-          details: z.treeifyError(parseResult.error),
+          details: parseResult.error.flatten(),
         });
         return;
       }
@@ -151,7 +151,7 @@ export function authRouter(db: Db): Router {
       if (!parseResult.success) {
         res.status(400).json({
           error: 'Validation failed',
-          details: z.treeifyError(parseResult.error),
+          details: parseResult.error.flatten(),
         });
         return;
       }
