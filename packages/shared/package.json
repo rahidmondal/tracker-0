@@ -23,6 +23,6 @@
     "@tracker-0/config-typescript": "workspace:*"
   },
   "dependencies": {
-    "zod": "^4.3.6"
+    "zod": "^3.23.8"
   }
 }
