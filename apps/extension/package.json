@@ -1,7 +1,7 @@
 {
   "name": "@tracker-0/extension",
   "displayName": "Tracker-0 Capture",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Tracker-0 capture extension",
   "author": "Rahid Mondal",
   "type": "module",
